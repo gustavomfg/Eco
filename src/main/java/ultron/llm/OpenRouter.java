@@ -135,7 +135,7 @@ public final class OpenRouter {
         return HttpRequest.newBuilder(ENDPOINT)
                 .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "application/json")
-                .header("X-Title", "Ultron")
+                .header("X-Title", "Eco")
                 .timeout(Duration.ofMinutes(3))
                 .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body), StandardCharsets.UTF_8))
                 .build();

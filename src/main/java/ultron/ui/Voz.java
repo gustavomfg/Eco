@@ -20,7 +20,7 @@ import ultron.tools.Gate;
 import ultron.tools.Gate.Jaula;
 
 /**
- * A voz do Ultron. Só fala o texto das respostas dele (nunca resultado de ferramenta) e, mesmo nelas,
+ * A voz do Eco. Só fala o texto das respostas dele (nunca resultado de ferramenta) e, mesmo nelas,
  * pula blocos de código e citações, onde costuma estar o conteúdo de arquivos lidos.
  *
  * 1. Síntese: voz/falar.py (Piper + ffmpeg) na jaula de comandos (sem sessão, TCP só 80/443/53).

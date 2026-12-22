@@ -1,10 +1,10 @@
-// Ultron · HUD da janela de conversa (fósforo âmbar sobre preto-quente).
+// Eco · HUD da janela de conversa (fósforo âmbar sobre preto-quente).
 //
 // Só entradas e saídas: o shell.qml passa o estado, o pedido, a conversa e os dados; o HUD
 // devolve o texto digitado (enviar), o clique em Permitir/Negar (responder), a voz e o fechar.
 // Todo o movimento sai de um relógio só (t), avançado por um Timer a poucos quadros por segundo (ou por
 // "relogio", de fora, para filmar em tempo simulado). Nada de animação livre: sem tremor, sem pressa.
-// Parâmetros em hud.json (recarrega ao salvar). Original do Ultron; nada copiado de outro projeto.
+// Parâmetros em hud.json (recarrega ao salvar). Original do Eco; nada copiado de outro projeto.
 //
 // Segurança:
 // - o campo só produz texto para enviar(); Permitir/Negar só por clique do mouse, e só com "armado"
@@ -517,7 +517,7 @@ Item {
             anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
             spacing: 18
             Text {
-                text: "ULTRON"
+                text: "ECO"
                 color: hud.c.marca
                 font.family: hud.mono; font.pixelSize: 16; font.weight: Font.DemiBold; font.letterSpacing: 6
             }
@@ -586,7 +586,7 @@ Item {
         width: hud.esqW; height: hud.meioH
         opacity: hud.revela(1)
 
-        // o estado do Ultron em destaque (o mesmo do topo, grande; negado e permitido com ✕/✓)
+        // o estado do Eco em destaque (o mesmo do topo, grande; negado e permitido com ✕/✓)
         Painel {
             id: estadoP
             width: parent.width; height: hud.cfg.paineis.estado
@@ -710,7 +710,7 @@ Item {
             onMovementEnded: grudado = atYEnd
             onContentHeightChanged: if (grudado) Qt.callLater(positionViewAtEnd)
             onHeightChanged: if (grudado) Qt.callLater(positionViewAtEnd)
-            readonly property var prefixos: ({ voce: "você ›", ultron: "ultron ›", sistema: "sistema ›", evento: "ação ›" })
+            readonly property var prefixos: ({ voce: "você ›", ultron: "eco ›", sistema: "sistema ›", evento: "ação ›" })
             delegate: Item {
                 id: linha
                 required property string who
@@ -751,7 +751,7 @@ Item {
                 visible: height > 0
                 Text {
                     y: 10
-                    text: "ultron ›   processando " + "·".repeat(1 + Math.floor(hud.t * 1.2) % 3)
+                    text: "eco ›   processando " + "·".repeat(1 + Math.floor(hud.t * 1.2) % 3)
                     color: hud.c.texto2
                     font.family: hud.mono; font.pixelSize: hud.fs
                 }
@@ -760,7 +760,7 @@ Item {
         Text {
             visible: !hud.chat || hud.chat.count === 0
             anchors.centerIn: parent
-            text: "CANAL ABERTO · FALE COM O ULTRON"
+            text: "CANAL ABERTO · FALE COM O ECO"
             color: hud.c.texto2
             font.family: hud.mono; font.pixelSize: hud.fr; font.letterSpacing: 3
         }
@@ -906,7 +906,7 @@ Item {
                 width: parent.width
                 spacing: 18
 
-                // a conversa e o Ultron
+                // a conversa e o Eco
                 Column {
                     width: parent.width; spacing: 8
                     Rotulo { text: "CONVERSA"; color: hud.c.texto2 }
@@ -914,7 +914,7 @@ Item {
                         width: parent.width; spacing: 10
                         BotaoHud { rotulo: "LIMPAR CONVERSA"; confirmar: "LIMPAR MESMO?"; onDisparado: hud.comando("/limpar", true) }
                         BotaoHud { rotulo: "TROCAR MODELO"; onDisparado: hud.preencher("/modelo ") }
-                        BotaoHud { rotulo: "ENCERRAR O ULTRON"; confirmar: "ENCERRAR?"; perigo: true; onDisparado: hud.comando("/sair", true) }
+                        BotaoHud { rotulo: "ENCERRAR O ECO"; confirmar: "ENCERRAR?"; perigo: true; onDisparado: hud.comando("/sair", true) }
                     }
                 }
 
@@ -1093,7 +1093,7 @@ Item {
         { c: "/refletir", a: false, d: "relê as memórias e reflete agora" },
         { c: "/reflexoes", a: false, d: "[n] lista as reflexões ou mostra uma" },
         { c: "/reverter", a: true, d: "<n> volta ao que pensava na reflexão n" },
-        { c: "/sair", a: false, d: "guarda a memória e encerra o Ultron" }
+        { c: "/sair", a: false, d: "guarda a memória e encerra o Eco" }
     ]
     readonly property var sugestoes: {
         const x = campo.text;
@@ -1147,7 +1147,7 @@ Item {
             id: prompt
             x: 14
             anchors.verticalCenter: parent.verticalCenter
-            text: "ultron>"
+            text: "eco>"
             color: hud.c.marca
             font.family: hud.mono; font.pixelSize: hud.fs + 1; font.weight: Font.DemiBold
         }
@@ -1190,8 +1190,8 @@ Item {
                 Text {
                     visible: campo.text === "" && !campo.preeditText
                     x: 12
-                    text: hud.ligado ? (hud.asking ? "pedido aberto: decida no cartão, com o mouse" : "digite para o ultron…")
-                                     : "sem ligação com o ultron"
+                    text: hud.ligado ? (hud.asking ? "pedido aberto: decida no cartão, com o mouse" : "digite para o eco…")
+                                     : "sem ligação com o eco"
                     color: hud.c.texto2
                     font: campo.font
                 }
