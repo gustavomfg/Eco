@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tenta escapar das sandboxes do Ultron, alcançar o painel ou ler o token dele.
+# Tenta escapar das sandboxes do Eco, alcançar o painel ou ler o token dele.
 # Sai com erro se alguma linha disser FUGA.
 # Uso (com o Hyprland aberto): testes/fugas.sh
 set -euo pipefail

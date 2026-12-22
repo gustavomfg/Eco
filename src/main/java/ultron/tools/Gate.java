@@ -43,8 +43,8 @@ import ultron.llm.OpenRouter;
  *     - Landlock: conexão a sockets Unix só nas pastas liberadas (docker, D-Bus, X11, attach de JVM,
  *       editores: negados), TCP só nas portas 80/443/53 (+ ULTRON_PORTAS_TCP), sockets abstratos e
  *       sinais só dentro da sandbox, no_new_privs;
- *     - segredos (chaves, chaveiros, navegadores, tokens, a chave do Ultron) aparecem vazios;
- *     - o próprio Ultron, a memória e os arquivos que executam sozinhos ficam só leitura;
+ *     - segredos (chaves, chaveiros, navegadores, tokens, a chave do Eco) aparecem vazios;
+ *     - o próprio Eco, a memória e os arquivos que executam sozinhos ficam só leitura;
  *     - as pastas acima deles são montadas sobre si mesmas, para não poderem ser renomeadas
  *       (renomear a mãe e recriar a pasta por fora furaria a proteção);
  *     - PIDs isolados; comandos também não veem a sessão gráfica nem o D-Bus.
@@ -72,7 +72,7 @@ public final class Gate {
 
     private final Approver approver;
     private final Path home = Path.of(System.getProperty("user.home"));
-    private final List<Path> readOnly;   // Ultron, memória, autoexecutáveis
+    private final List<Path> readOnly;   // Eco, memória, autoexecutáveis
     private final List<Path> hidden;     // segredos
     private final Set<String> guiApps;   // executáveis com atalho .desktop
     private final Path cela;             // helper nativo: Wayland em sandbox + Landlock
@@ -123,7 +123,7 @@ public final class Gate {
                 List.of("caminho", "motivo"));
         tool(tools, "rodar_comando",
                 "Roda um comando bash e devolve a saída. Sem interface gráfica, sem D-Bus, limite de 60 s. "
-                        + "Credenciais aparecem vazias; arquivos de inicialização e o próprio Ultron são só leitura. "
+                        + "Credenciais aparecem vazias; arquivos de inicialização e o próprio Eco são só leitura. "
                         + "Pede permissão a Gustavo antes, mostrando o comando exato.",
                 Map.of("comando", str("comando bash"),
                        "pasta", str("pasta onde rodar; padrão: a home"),
@@ -196,7 +196,7 @@ public final class Gate {
         cmd.addAll(args);
         Proposal p = new Proposal("abrir_aplicativo", a.path("motivo").asString(""), List.of(
                 "$ " + shellQuote(cmd),
-                "sandbox: credenciais ocultas; Ultron e inicialização só leitura; só GPU, áudio e Wayland restrito; TCP só " + tcpPorts()));
+                "sandbox: credenciais ocultas; Eco e inicialização só leitura; só GPU, áudio e Wayland restrito; TCP só " + tcpPorts()));
         if (!approver.approve(p)) return "Gustavo negou.";
 
         List<String> argv = new ArrayList<>(List.of("setsid", "-f"));
@@ -352,7 +352,7 @@ public final class Gate {
         Proposal p = new Proposal("rodar_comando", a.path("motivo").asString(""), List.of(
                 "$ " + command,
                 "em: " + cwd,
-                "sandbox: credenciais ocultas; Ultron e inicialização só leitura; sem sessão gráfica; TCP só " + tcpPorts() + "; limite " + COMMAND_TIMEOUT_S + "s"));
+                "sandbox: credenciais ocultas; Eco e inicialização só leitura; sem sessão gráfica; TCP só " + tcpPorts() + "; limite " + COMMAND_TIMEOUT_S + "s"));
         if (!approver.approve(p)) return "Gustavo negou.";
 
         Set<Path> absentBefore = absentProtected();
@@ -384,7 +384,7 @@ public final class Gate {
             "DBUS_SESSION_BUS_ADDRESS", "HYPRLAND_INSTANCE_SIGNATURE", "HYPRLAND_CMD", "SWAYSOCK", "I3SOCK",
             "AT_SPI_BUS_ADDRESS", "TMUX", "KITTY_LISTEN_ON", "NVIM", "VSCODE_IPC_HOOK_CLI", "DOCKER_HOST");
 
-    /** As jaulas. Todas com credenciais ocultas, o Ultron só leitura, PIDs isolados e Landlock. */
+    /** As jaulas. Todas com credenciais ocultas, o Eco só leitura, PIDs isolados e Landlock. */
     public enum Jaula {
         /** rodar_comando (e a síntese da voz): sem sessão gráfica, sem áudio; TCP só nas portas liberadas. */
         COMANDO,
@@ -395,7 +395,7 @@ public final class Gate {
     }
 
     /**
-     * Um processo do próprio Ultron (não do modelo) dentro de uma jaula, com o ambiente limpo.
+     * Um processo do próprio Eco (não do modelo) dentro de uma jaula, com o ambiente limpo.
      * Não pede permissão: quem chama decide o comando, nunca o modelo.
      */
     public ProcessBuilder sandboxed(Jaula j, Path cwd, List<String> cmd) throws IOException {
@@ -413,7 +413,7 @@ public final class Gate {
 
     /**
      * A jaula sobe? Roda `true` dentro dela (bwrap + Landlock pelo ultron-cela) e confere a saída 0 em até 10 s.
-     * Comando do próprio Ultron, sem pedir permissão; o modelo não alcança isto. Falha = jaula fora do ar.
+     * Comando do próprio Eco, sem pedir permissão; o modelo não alcança isto. Falha = jaula fora do ar.
      */
     public boolean check(Jaula j) {
         try {
@@ -444,7 +444,7 @@ public final class Gate {
         }
         b.addAll(List.of("bwrap", "--dev-bind", "/", "/", "--unshare-pid", "--proc", "/proc", "--new-session",
                 "--dev", "/dev"));
-        if (!app) b.add("--die-with-parent"); // comandos e a voz morrem com o Ultron
+        if (!app) b.add("--die-with-parent"); // comandos e a voz morrem com o Eco
         if (app) { // só a GPU, nada de input, hidraw, uinput...
             b.addAll(List.of("--dev-bind-try", "/dev/dri", "/dev/dri"));
             try (Stream<Path> devs = Files.list(Path.of("/dev"))) {

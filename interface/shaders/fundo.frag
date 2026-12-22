@@ -1,6 +1,6 @@
 #version 440
 // O fundo do HUD: estrelas esparsas e filamentos de fumaça curvando em volta do buraco negro.
-// Original do Ultron. Renderizado em meia resolução (layer.textureSize) e a poucos quadros por segundo.
+// Original do Eco. Renderizado em meia resolução (layer.textureSize) e a poucos quadros por segundo.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {

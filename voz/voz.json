@@ -1,5 +1,5 @@
 {
-  "_leia": "Voz do Ultron. 'perfil' escolhe qual dos perfis abaixo vale. Afine ouvindo: testes/voz-amostras.py gera um WAV de cada perfil com a mesma frase.",
+  "_leia": "Voz do Eco. 'perfil' escolhe qual dos perfis abaixo vale. Afine ouvindo: testes/voz-amostras.py gera um WAV de cada perfil com a mesma frase.",
 
   "motor": "piper",
   "voz": "pt_BR-faber-medium",
