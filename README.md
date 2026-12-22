@@ -1,4 +1,7 @@
-# Ultron
+# Eco
+
+> Antes se chamava Ultron. Por dentro (pacote Java, `./ultron`, `~/.config/ultron`, variáveis `ULTRON_*`, classe da janela)
+> o nome antigo continua, para não perder configuração nem memórias.
 
 Agente pessoal em Java 27. Build com Maven Wrapper (`./mvnw`, sem instalar nada no sistema).
 Dependências: Jackson 3 (JSON) e sqlite-jdbc.
@@ -54,7 +57,7 @@ As listas ficam em `tools/Policy.java`:
   (autologin) e, em qualquer pasta de `~/.config` com cara de perfil Chromium/Electron (VS Code, Obsidian,
   Discord…), os cookies, Local Storage, IndexedDB, `Local State` e o `User/globalStorage` do VS Code, onde
   os segredos ficam cifrados com a chave fixa `v10` quando não há chaveiro. Apps Electron abertos pelo
-  Ultron, por isso, abrem sem sessão. O `ler_arquivo` também recusa nomes
+  Eco, por isso, abrem sem sessão. O `ler_arquivo` também recusa nomes
   com cara de segredo (`.env`, `*.pem`, `*.key`, `id_*`, `*token*`…).
 - **Só leitura:** o projeto, a memória e o que executa sozinho (rc de shells, `~/.config/hypr`,
   autostart, systemd do usuário, `~/.local/bin`, `.desktop`, D-Bus services, gitconfig, noctalia).
@@ -85,7 +88,7 @@ Camadas:
   `~/.zprofile`) é apagado e avisado.
 - Cada ação fica registrada na memória como evento.
 
-Efeitos colaterais esperados: comandos do Ultron não usam `ssh`/`gpg`, `git push` por SSH nem docker;
+Efeitos colaterais esperados: comandos do Eco não usam `ssh`/`gpg`, `git push` por SSH nem docker;
 apps abertos por ele não usam D-Bus (sem notificações, sem falar com uma instância já aberta do mesmo app),
 não rodam em X11 e apps Flatpak não abrem (o bwrap aninhado é barrado).
 
@@ -121,24 +124,24 @@ O roteiro da demonstração confere isso:
 Uma janela de painel de controle, 1200×760, mesma classe `ultron`, em dois temas (`tema` no `hud.json`):
 `vermelho` (o padrão: vermelho, prata e chumbo sobre preto frio) e `ambar` (fósforo âmbar sobre preto-quente).
 É a janela do `./ultron`. Sem o Java, `testes/hud-demo.py`. Tudo original, nada copiado de outro projeto.
-- **Topo:** ULTRON, estado (REPOUSO, PENSANDO, FALANDO, PEDINDO; PERMITIDO/NEGADO por um instante), CPU e RAM
+- **Topo:** ECO, estado (REPOUSO, PENSANDO, FALANDO, PEDINDO; PERMITIDO/NEGADO por um instante), CPU e RAM
   do sistema (de `/proc/stat` e `/proc/meminfo`, só leitura, uma vez por segundo), tempo ligado, relógio, REGISTRO e ×.
 - **REGISTRO** (botão do topo; Esc ou o mesmo botão fecha): um painel sobre a conversa com LIMPAR CONVERSA,
-  TROCAR MODELO e ENCERRAR O ULTRON; as memórias (as 200 mais recentes, cada uma com ESQUECER) e LEMBRAR
+  TROCAR MODELO e ENCERRAR O ECO; as memórias (as 200 mais recentes, cada uma com ESQUECER) e LEMBRAR
   AGORA; as últimas 8 reflexões (VER, REVERTER) e REFLETIR. Cada botão manda o mesmo texto que você
   digitaria (`/esquecer 3`, `/reverter 2`, `/limpar`, `/sair`…), pelo mesmo caminho do campo
   (`{"t":"mensagem"}`): os comandos continuam valendo digitados. Esquecer, reverter, limpar e encerrar pedem um
   segundo clique em até 3 s (o rótulo vira "APAGAR?", "VOLTAR?"…). Só mouse; com um pedido aberto o registro
   fecha e o botão apaga. O Java manda as listas no `dados` (`lista_memorias`, `reflexoes`) e reenvia depois de
   cada comando. Memórias aparecem como texto puro.
-- **Esquerda:** o estado do Ultron em destaque (grande, na cor do papel, com ✓/✕ no fim de um pedido e uma
+- **Esquerda:** o estado do Eco em destaque (grande, na cor do papel, com ✓/✕ no fim de um pedido e uma
   linha do que está acontecendo), requisições de hoje (x/50, com barra), voz (clique liga e desliga; forma de
   onda grande do `voz_envelope`) e o modelo (TROCAR preenche `/modelo ` no campo, para completar o id).
-- **Centro:** a conversa em mono, com prefixos discretos (`você ›`, `ultron ›`, `ação ›`, `sistema ›`) e a
+- **Centro:** a conversa em mono, com prefixos discretos (`você ›`, `eco ›`, `ação ›`, `sistema ›`) e a
   resposta em streaming. Com pedido aberto, a conversa recua e o cartão vira o painel central.
 - **Direita, CONTENÇÃO:** jaulas (comando, aplicativo, áudio), o indicador do pedido (nenhum, aguardando com
   contagem, permitido ou negado), as últimas ações com hora e os números do dia.
-- **Rodapé:** `ultron>` com cursor em bloco, Enter envia, Shift+Enter quebra, `/` sugere comandos, Esc fecha.
+- **Rodapé:** `eco>` com cursor em bloco, Enter envia, Shift+Enter quebra, `/` sugere comandos, Esc fecha.
 - **Cartão de permissão:** a mesma lógica de sempre. Botões só de mouse, apagados enquanto armam (0,8 s, com
   uma linha que enche), 60 s sem resposta = negado, nada digitado decide.
 - **Papéis de cor fixos nos dois temas** (`papeis` no `hud.json`): âmbar = pedindo (o cartão, o indicador e o
@@ -175,7 +178,7 @@ Uma janela de painel de controle, 1200×760, mesma classe `ultron`, em dois tema
   (a 12 fps em repouso dava 4 a 5 %, e o número varia ±1 ponto com o resto da área de trabalho).
 - **Fonte:** JetBrains Mono (OFL) dentro do projeto, em `interface/fonts/` com a licença; nada instalado.
 - **Jaulas no painel:** ao iniciar, o Java roda `true` dentro de cada jaula (comando, aplicativo, áudio) pelo
-  mesmo caminho das ferramentas (`Gate.check`; comando do próprio Ultron, sem pedir permissão, fora do alcance
+  mesmo caminho das ferramentas (`Gate.check`; comando do próprio Eco, sem pedir permissão, fora do alcance
   do modelo). ATIVA só se ela subiu e rodou; senão FALHOU, e o terminal avisa. Antes do teste: "—".
 - **Ações:** o Java manda `acoes[].estado` = permitida, negada (Gustavo negou, não respondeu ou o painel fechou)
   ou barrada (`Registro.estado`).
@@ -188,7 +191,7 @@ Uma janela de painel de controle, 1200×760, mesma classe `ultron`, em dois tema
 
 ### No Hyprland, sem tocar na sua configuração
 Testado no Hyprland 0.57.2 abrindo e fechando a janela de verdade:
-- **app-id `ultron`** (`//@ pragma AppId ultron` no `shell.qml`) e título "Ultron";
+- **app-id `ultron`** (`//@ pragma AppId ultron` no `shell.qml`) e título "Eco";
 - **tamanho fixo 980×720** (mínimo = máximo): o Hyprland trata como janela de tamanho fixo e, sem regra
   nenhuma, abre flutuante e centralizada na área útil (descontada a barra do noctalia), fora do mosaico;
 - **foco:** ao abrir, a janela fica ativa e o cursor já está no campo de texto (menos com pedido aberto); ao fechar (Esc, "×" ou clique no
@@ -199,7 +202,7 @@ Não é preciso regra. Se quiser tirar a borda e fixar o tamanho mesmo se o Quic
 `~/.config/hypr/hyprland.lua`, junto das outras `hl.window_rule`. Não apliquei esta regra; os nomes seguem o
 formato do seu arquivo:
 ```lua
--- Ultron: a janela de conversa (já abre flutuante, 980×720 e centralizada sem esta regra)
+-- Eco: a janela de conversa (já abre flutuante, 980×720 e centralizada sem esta regra)
 hl.window_rule({
     name  = "ultron-conversa",
     match = { class = "^ultron$" },
@@ -239,7 +242,7 @@ hl.window_rule({
 - **Terminal como reserva:** se a janela não se conecta em 10 s ou cai, o terminal avisa uma vez
   (`[a janela caiu: a conversa segue aqui no terminal]`) e a conversa continua nele, com o mesmo histórico e
   a mesma memória; pedidos voltam a ser decididos no terminal (`s`/`sim`). Pedido aberto no momento da queda
-  conta como negado. Sem terminal (lançado sem console), o Ultron segue pela janela e encerra quando ela cai.
+  conta como negado. Sem terminal (lançado sem console), o Eco segue pela janela e encerra quando ela cai.
   `/sair` funciona dos dois lados.
 - **Protocolo:** `$XDG_RUNTIME_DIR/ultron/mente.sock` (pasta 0700, socket 0600), JSON por linha: `ola`
   (token), `estado`, `dados`, `pedido`, `resposta`, `fim_pedido`, `passagem`, `voz`. O `fim_pedido` traz
@@ -254,7 +257,7 @@ hl.window_rule({
 - **Quem pode aprovar:** só a conexão que apresentar o token da sessão (256 bits, gerado a cada execução,
   passado só no ambiente do `qs`; nunca em argumentos ou arquivos). Uma conexão autenticada por vez; resposta
   vale só para o pedido aberto. Sem resposta em 60 s, interface fechada, erro ou resposta malformada: negado.
-  Nada que o Ultron executa alcança o socket (runtime vazio + Landlock), lê o token (PIDs isolados) ou clica
+  Nada que o Eco executa alcança o socket (runtime vazio + Landlock), lê o token (PIDs isolados) ou clica
   (sem `uinput`, sem Wayland nos comandos, sem mouse/teclado virtual nos apps).
 - **Custo:** o ícone é parado (só muda de cor); a janela, ver o desempenho do HUD.
 
@@ -265,7 +268,7 @@ pausas do perfil e aplica tom, graves, brilho, ressonância metálica (pente cur
 limitador. **Todos os valores ficam em `voz/voz.json`** (perfis A, B e C; `"perfil"` escolhe o que vale).
 `testes/voz-amostras.py <pasta> ["frase"] [--tocar]` gera um WAV de cada perfil para comparar.
 
-**Na conversa:** com a voz ligada, cada resposta do Ultron é falada no perfil `"B"` (ressonante). Enquanto ele
+**Na conversa:** com a voz ligada, cada resposta do Eco é falada no perfil `"B"` (ressonante). Enquanto ele
 escreve no terminal, a interface fica em "pensando"; "falando" começa quando o áudio começa e termina junto com
 ele, com o texto aparecendo no ritmo da fala. Uma fala nova interrompe a anterior, e uma mensagem sua também.
 Se a síntese ou o áudio falhar, o texto aparece normalmente e o erro vai para `~/.local/share/ultron/voz.log`.

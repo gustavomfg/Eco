@@ -36,7 +36,7 @@ import ultron.tools.Proposal;
  *
  * Quem pode aprovar:
  * - A sandbox das ferramentas monta um XDG_RUNTIME_DIR vazio e o Landlock nega conexão a sockets fora
- *   das pastas liberadas: nada que o Ultron execute alcança este socket.
+ *   das pastas liberadas: nada que o Eco execute alcança este socket.
  * - Mesmo conectado, um cliente só vale depois de mandar o token desta sessão. O token vai só no
  *   ambiente da interface (nunca em argumentos ou arquivos); as sandboxes têm PIDs isolados e não veem
  *   o /proc dele. Só um cliente autenticado por vez; os outros não recebem nada.

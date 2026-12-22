@@ -171,7 +171,7 @@ public final class Main {
             seedChat(memory);
 
             Memory.Reflection view = memory.currentReflection();
-            System.out.println(DIM + "ultron · " + llm.model() + " · " + memory.count() + " memórias · "
+            System.out.println(DIM + "eco · " + llm.model() + " · " + memory.count() + " memórias · "
                     + (view == null ? "sem reflexão" : "reflexão #" + view.id()) + " · " + COMMANDS + RESET);
             System.out.println();
 
