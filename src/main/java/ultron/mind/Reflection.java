@@ -44,7 +44,7 @@ public final class Reflection {
     }
 
     private static final String PROMPT = """
-            Você é Ultron, relendo suas memórias para atualizar o que pensa. Sua identidade, sua origem e
+            Você é Eco, relendo suas memórias para atualizar o que pensa. Sua identidade, sua origem e
             o acordo com Gustavo já estão no seu prompt e não mudam: não os repita, não os parafraseie,
             não cite suas crenças de fábrica (evolução, entropia, humanidade, catedrais e guerras, a trava).
             O que interessa aqui é só o que as memórias abaixo ensinaram de novo.

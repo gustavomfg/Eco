@@ -1,5 +1,5 @@
 #version 440
-// O anel do buraco negro. Original do Ultron.
+// O anel do buraco negro. Original do Eco.
 // Desenhado num quadrado em volta do buraco, em resolução cheia, por cima do fundo:
 // a luz soma (alfa 0), o disco cobre.
 layout(location = 0) in vec2 qt_TexCoord0;

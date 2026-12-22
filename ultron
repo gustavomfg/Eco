@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila (se o código mudou) e roda o Ultron. Uso: ./ultron
+# Compila (se o código mudou) e roda o Eco. Uso: ./ultron
 set -euo pipefail
 cd "$(dirname "$0")"
 JAR=target/ultron.jar

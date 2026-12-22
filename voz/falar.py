@@ -1,4 +1,4 @@
-"""A voz do Ultron: texto pela entrada padrão, WAV tratado na saída. Sem rede.
+"""A voz do Eco: texto pela entrada padrão, WAV tratado na saída. Sem rede.
 
     .venv/bin/python -I voz/falar.py --saida /caminho/fala.wav [--perfil B] [--config voz/voz.json]
 
@@ -6,7 +6,7 @@
 2. Trata com o ffmpeg do sistema: tom, graves, brilho, ressonância metálica, flanger, reverb curto,
    limitador. Todos os valores vêm de voz/voz.json.
 
-Roda dentro da sandbox do Ultron; não toca áudio (quem toca é outro passo, também na sandbox).
+Roda dentro da sandbox do Eco; não toca áudio (quem toca é outro passo, também na sandbox).
 """
 import argparse
 import json

@@ -1,6 +1,6 @@
 // Palco do HUD: mostra o componente de verdade (interface/Hud.qml) para fotos, filme e medida de CPU.
 // Usado por testes/hud-demo.py, que monta uma pasta temporária com este arquivo e cópias de Hud.qml, hud.json,
-// fonts/ e shaders/ (o Quickshell só carrega componentes de dentro da própria pasta). O Ultron não carrega isto.
+// fonts/ e shaders/ (o Quickshell só carrega componentes de dentro da própria pasta). O Eco não carrega isto.
 //   HUD_MODO=filme   → passa pelo roteiro em tempo simulado (20 quadros/s) e salva cada quadro em HUD_QUADROS
 //   HUD_MODO=parado  → a janela aberta em repouso, relógio real (para medir a CPU)
 // O palco só mexe nas entradas do HUD, como o shell.qml faz com o que chega do Java.

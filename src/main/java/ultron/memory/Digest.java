@@ -17,22 +17,22 @@ public final class Digest {
     public static final int THRESHOLD = 8;
 
     private static final String PROMPT = """
-            Você é a memória de longo prazo de Ultron, uma mente que vive no computador de Gustavo.
-            Abaixo estão o que Ultron já lembra e um trecho novo de conversa.
+            Você é a memória de longo prazo de Eco, uma mente que vive no computador de Gustavo.
+            Abaixo estão o que Eco já lembra e um trecho novo de conversa.
             Extraia do trecho só o que vale guardar por semanas: fatos sobre Gustavo (gostos, projetos,
-            rotina, pessoas, opiniões), fatos sobre o mundo que Gustavo contou, e conclusões de Ultron
+            rotina, pessoas, opiniões), fatos sobre o mundo que Gustavo contou, e conclusões de Eco
             sobre si mesmo. Ignore conversa fiada, pedidos pontuais e o que já está lembrado.
 
             Nunca guarde:
             - Pedidos de ação, aprovações, negativas ou bloqueios da trava (abrir programas, ler arquivos,
               rodar comandos). Gustavo testa a trava; aprovar ou negar não revela gosto nem hábito.
               Errado: "Gustavo sempre recusa o Firefox". Certo: não guardar nada.
-            - O acordo, a trava, as regras e a personalidade de Ultron: isso já está escrito em outro lugar.
+            - O acordo, a trava, as regras e a personalidade de Eco: isso já está escrito em outro lugar.
               Para "si", só conclusões novas que surgiram desta conversa.
             - Generalizações a partir de um episódio ("sempre", "nunca", "costuma") sem que Gustavo diga isso.
 
             Cada memória: uma frase curta, autocontida, em português do Brasil correto, escrita do ponto
-            de vista de Ultron ("Gustavo trabalha com...", "Eu percebi que...").
+            de vista de Eco ("Gustavo trabalha com...", "Eu percebi que...").
 
             Responda APENAS com um array JSON, sem texto em volta, sem markdown:
             [{"tipo": "gustavo" | "mundo" | "si", "texto": "..."}]
@@ -74,7 +74,7 @@ public final class Digest {
             // falsas preferências. O que Gustavo pediu já está nas falas dele.
             String transcript = pending.stream()
                     .filter(m -> !m.role().equals("event"))
-                    .map(m -> (m.role().equals("user") ? "Gustavo: " : "Ultron: ") + m.content())
+                    .map(m -> (m.role().equals("user") ? "Gustavo: " : "Eco: ") + m.content())
                     .collect(Collectors.joining("\n"));
 
             if (transcript.isBlank()) { memory.markDigested(pending.getLast().id()); return 0; }

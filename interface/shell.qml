@@ -1,5 +1,5 @@
 //@ pragma AppId ultron
-// Ultron · o overlay
+// Eco · o overlay
 //
 // Dois modos:
 // - o ícone (um anel, 88×88, no canto, camada Top, sem teclado), com balão curto quando a janela está fechada;
@@ -7,7 +7,7 @@
 //   flutuante e centralizada sozinho.
 //
 // Segurança:
-// - token só pelo ambiente; nada que o Ultron executa alcança o socket;
+// - token só pelo ambiente; nada que o Eco executa alcança o socket;
 // - Permitir e Negar só por clique do mouse no cartão, armados depois de 0,8 s; nenhuma tecla decide;
 // - o campo de texto só manda {"t":"mensagem"}: Enter envia mensagem, nunca responde a pedido;
 // - tudo o que vem do Java (modelo, arquivos, comandos) é mostrado como texto puro (PlainText):
@@ -102,7 +102,7 @@ ShellRoot {
                 link.write(JSON.stringify({ t: "ola", token: Quickshell.env("ULTRON_TOKEN") ?? "" }) + "\n");
                 // a escolha da voz é lembrada pelo Java: ele responde com {"t":"voz"} logo depois do olá
                 link.flush();
-            } else if (root.linked) Qt.quit(); // o Ultron saiu: a mente apaga junto
+            } else if (root.linked) Qt.quit(); // o Eco saiu: a mente apaga junto
         }
     }
 
@@ -431,14 +431,14 @@ ShellRoot {
     FloatingWindow {
         id: big
         visible: root.windowOpen
-        title: "Ultron"
+        title: "Eco"
         color: root.ink
         // tamanho fixo: o Hyprland trata como janela de tamanho fixo e a abre flutuante e centralizada
         implicitWidth: 1200
         implicitHeight: 760
         minimumSize: Qt.size(1200, 760)
         maximumSize: Qt.size(1200, 760)
-        // fechar a janela só volta ao ícone: não encerra o Ultron nem responde pedido aberto
+        // fechar a janela só volta ao ícone: não encerra o Eco nem responde pedido aberto
         onVisibleChanged: {
             if (!visible) root.windowOpen = false;
             // abre já recebendo o teclado, menos com pedido aberto: aí o foco fica no corpo da janela (que só
