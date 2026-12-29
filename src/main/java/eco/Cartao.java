@@ -1,11 +1,14 @@
 package eco;
 
+import javafx.beans.value.ObservableValue;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.skin.TextAreaSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -13,6 +16,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /** Um cartão do quadro: a barra (arrastar, apagar) e o texto. */
@@ -26,6 +30,10 @@ final class Cartao extends VBox implements Alvo {
     String nome;
     final TextArea texto = new TextArea();
     boolean alterado;
+    /** Por cima do campo, quando ele não está em edição e tem algo para formatar. */
+    private final Formatado formatado = new Formatado();
+    private final ObservableValue<Boolean> editando = sceneProperty().flatMap(Scene::focusOwnerProperty)
+            .map(n -> n == texto).orElse(false);
 
     private double largura, altura;
     private double pegaX, pegaY, antesX, antesY;
@@ -65,7 +73,17 @@ final class Cartao extends VBox implements Alvo {
         texto.setText(conteudo);
         texto.setWrapText(true);
         texto.setPromptText("Escreva aqui…");
-        VBox.setVgrow(texto, Priority.ALWAYS);
+        var pilha = new StackPane(texto, formatado);
+        pilha.setMinHeight(0);
+        VBox.setVgrow(pilha, Priority.ALWAYS);
+        editando.addListener((o, antes, agora) -> formatar());
+        texto.textProperty().addListener((o, antes, agora) -> formatar());
+        texto.selectionProperty().addListener((o, antes, agora) -> {
+            if (formatado.isVisible()) formatado.marcar(agora);
+        });
+        formatado.getContent().setOnMousePressed(this::comecarEdicao);
+        formatado.getContent().setOnMouseDragged(this::estenderSelecao);
+        formatar();
         // Esc sai do texto e deixa o cartão selecionado.
         texto.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.ESCAPE) {
@@ -82,7 +100,48 @@ final class Cartao extends VBox implements Alvo {
         });
         addEventFilter(MouseEvent.MOUSE_PRESSED, e -> toFront());
 
-        getChildren().addAll(barra, texto);
+        getChildren().addAll(barra, pilha);
+    }
+
+    /** Mostra o Markdown formatado ou, em edição, o texto cru, que é o que vai para o arquivo. */
+    private void formatar() {
+        boolean mostrar = !editando.getValue() && Formatado.tem(texto.getText());
+        boolean surgiu = mostrar && !formatado.isVisible();
+        formatado.setVisible(mostrar);
+        // Transparente, e não invisível: um campo invisível não poderia receber o foco.
+        texto.setOpacity(mostrar ? 0 : 1);
+        if (!mostrar) return;
+        formatado.mostrar(texto.getText());
+        formatado.marcar(texto.getSelection());
+        if (surgiu && getScene() != null) formatado.rolarAte(parteRolada());
+    }
+
+    /** Quanto do texto cru está rolado, de 0 a 1. */
+    private double parteRolada() {
+        ScrollBar b = barraDeRolagem();
+        return b == null || b.getMax() <= b.getMin() ? 0 : (b.getValue() - b.getMin()) / (b.getMax() - b.getMin());
+    }
+
+    /** Marca um trecho do texto cru e o deixa à vista, sem começar a editar. */
+    void grifar(int de, int ate) {
+        texto.selectRange(de, ate);
+        if (formatado.isVisible()) formatado.rolarAte(0);
+    }
+
+    private void comecarEdicao(MouseEvent e) {
+        int onde = formatado.posicao(e.getSceneX(), e.getSceneY());
+        texto.requestFocus();
+        if (e.getButton() == MouseButton.PRIMARY) texto.positionCaret(onde);
+        e.consume();
+    }
+
+    /** O clique que abriu a edição continua como arrasto: seleciona, já no texto cru. */
+    private void estenderSelecao(MouseEvent e) {
+        if (e.isPrimaryButtonDown() && !e.isStillSincePress() && texto.getSkin() instanceof TextAreaSkin s) {
+            var p = texto.sceneToLocal(e.getSceneX(), e.getSceneY());
+            texto.selectRange(texto.getAnchor(), s.getIndex(p.getX(), p.getY()).getInsertionIndex());
+        }
+        e.consume();
     }
 
     @Override
@@ -135,11 +194,15 @@ final class Cartao extends VBox implements Alvo {
     /** O texto tem mais linhas do que cabem, então o scroll é dele quando está em edição. */
     boolean querScroll() {
         if (!texto.isFocused()) return false;
+        return barraDeRolagem() != null;
+    }
+
+    private ScrollBar barraDeRolagem() {
         for (Node n : texto.lookupAll(".scroll-bar")) {
             if (n instanceof ScrollBar b && b.isVisible()
-                    && b.getOrientation() == javafx.geometry.Orientation.VERTICAL) return true;
+                    && b.getOrientation() == javafx.geometry.Orientation.VERTICAL) return b;
         }
-        return false;
+        return null;
     }
 
     private void pegar(MouseEvent e) {

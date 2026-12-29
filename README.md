@@ -22,6 +22,7 @@ Precisa de Java 27.
 | Zoom | scroll |
 | Voltar ao início | `0` |
 | Criar cartão | dois cliques no fundo |
+| Título e negrito no cartão | `# Título` e `**negrito**`; aparecem formatados fora da edição |
 | Mover cartão | arrastar pela barra |
 | Sair do texto | `Esc` |
 | Apagar cartão | `×` na barra, ou `Delete` com o cartão selecionado |

@@ -60,6 +60,16 @@
 .cartao .text-area { -fx-text-fill: -eco-texto; -fx-prompt-text-fill: -eco-suave; -fx-padding: 0; }
 .cartao .text-area .content { -fx-padding: 8 12 10 12; }
 
+.formatado, .formatado > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+.formatado .corpo { -fx-padding: 9 13 10 13; -fx-cursor: text; }
+.formatado TextFlow { -fx-line-spacing: 1px; }
+.formatado .trecho { -fx-fill: -eco-texto; }
+.formatado .negrito { -fx-font-weight: bold; }
+.formatado .engrossado { -fx-stroke: -eco-texto; }
+.formatado .titulo-1 { -fx-font-size: 19px; }
+.formatado .titulo-2 { -fx-font-size: 16.5px; }
+.formatado .grifo { -fx-stroke: null; -fx-fill: -eco-destaque; -fx-opacity: 0.3; }
+
 .aviso {
     -fx-background-color: #2b2b33;
     -fx-background-radius: 8;

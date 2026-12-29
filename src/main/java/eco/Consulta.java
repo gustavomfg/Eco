@@ -117,6 +117,18 @@ final class Consulta {
         if (limpo.length() < 3 && !limpo.equals(texto.strip()) || limpo.isEmpty()) return null;
         String regra = Arrays.stream(limpo.split("\\s+")).map(Pattern::quote).collect(Collectors.joining("\\s+"));
         var m = Pattern.compile(regra, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(texto);
+        return m.find() ? m.toMatchResult() : acharSemMarcas(texto, limpo);
+    }
+
+    /** O mesmo, quando a IA citou o trecho sem as marcas do Markdown (** e #) que estão no texto, ou o contrário. */
+    private static MatchResult acharSemMarcas(String texto, String trecho) {
+        String limpo = trecho.replace("**", "").replaceAll("(?m)^#{1,3}\\s+", "").strip();
+        if (limpo.length() < 3) return null;
+        String regra = Arrays.stream(limpo.split("\\s+"))
+                .map(p -> p.codePoints().mapToObj(c -> Pattern.quote(Character.toString(c)))
+                        .collect(Collectors.joining("(?:\\*\\*)?")))
+                .collect(Collectors.joining("(?:\\*\\*)?\\s+(?:#{1,3}\\s+)?(?:\\*\\*)?"));
+        var m = Pattern.compile(regra, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(texto);
         return m.find() ? m.toMatchResult() : null;
     }
 }

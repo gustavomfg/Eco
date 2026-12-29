@@ -291,7 +291,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         if (a instanceof Cartao cartao) {
             var onde = Consulta.achar(cartao.texto.getText(), c.trecho());
             if (onde == null) cartao.texto.deselect(); // o texto mudou depois da resposta
-            else cartao.texto.selectRange(onde.start(), onde.end());
+            else cartao.grifar(onde.start(), onde.end());
         }
         return true;
     }
@@ -585,7 +585,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         if (a == null || e.getButton() != MouseButton.PRIMARY) return;
         boolean noTexto = false, noBotao = false, escrevendo = false;
         for (Node n = (Node) e.getTarget(); n != a; n = n.getParent()) {
-            noTexto |= n instanceof TextInputControl;
+            noTexto |= n instanceof TextInputControl || n instanceof Formatado;
             noBotao |= n instanceof Button;
             escrevendo |= n == getScene().getFocusOwner();
         }
