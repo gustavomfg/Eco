@@ -25,6 +25,7 @@ Uma etapa por vez, vista rodando antes da próxima.
 7. [ ] Compartilhar no Discord, por um webhook.
    O link fica só no cofre do sistema, e nada é enviado sem ver a prévia e clicar
    - [x] Um canal: guardar o link, ver a prévia, enviar e apagar
+   - [ ] Testar o envio de verdade: até agora, só com um servidor de mentira (falta uma conta no Discord)
    - [ ] Vários canais, com apelidos, e postar em tópicos e fóruns
 
 ## Depois das etapas principais

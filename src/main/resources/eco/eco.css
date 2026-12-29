@@ -31,6 +31,8 @@
 .cartao.foto { -fx-background-color: -eco-foto-borda, -eco-cartao; -fx-effect: null; }
 .cartao.foto .barra { -fx-background-color: -eco-foto-barra; }
 .cartao.foto .fechar { -fx-opacity: 0; }
+.cartao.foto .grifo { -fx-opacity: 0; }
+.cartao.foto .text-area { -fx-highlight-fill: transparent; -fx-highlight-text-fill: -eco-texto; }
 
 .barra {
     -fx-background-color: -eco-barra;
