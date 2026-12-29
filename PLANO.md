@@ -22,7 +22,10 @@ Uma etapa por vez, vista rodando antes da próxima.
    - [x] Selecionar vários cartões e desenhos
    - [x] Perguntar ao Gemini, com fontes clicáveis e conferidas no cartão
    - [x] Guardar a resposta como cartão, com setas para as fontes
-7. [ ] Depois: compartilhar no Discord
+7. [ ] Compartilhar no Discord, por um webhook.
+   O link fica só no cofre do sistema, e nada é enviado sem ver a prévia e clicar
+   - [x] Um canal: guardar o link, ver a prévia, enviar e apagar
+   - [ ] Vários canais, com apelidos, e postar em tópicos e fóruns
 
 ## Depois das etapas principais
 

@@ -307,8 +307,11 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
                 ? c : Color.WHITE;
     }
 
-    /** O quadro inteiro numa imagem, no dobro do tamanho, seja qual for a posição da câmera. Não pode estar vazio. */
-    WritableImage imagem() {
+    /**
+     * O quadro numa imagem, no dobro do tamanho, seja qual for a posição da câmera. Só com estes itens, ou inteiro se
+     * a lista está vazia. O quadro não pode estar vazio.
+     */
+    WritableImage imagem(List<Alvo> so) {
         requestFocus(); // sem seleção nem cursor de texto na foto
         // Tema recém-trocado ou cartão recém-criado: a foto não pode sair antes de a tela se atualizar.
         getScene().getRoot().applyCss();
@@ -316,10 +319,16 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         double x = camera.getX(), y = camera.getY(), z = zoom.getX();
         grupo.setVisible(false);
         realcar(null);
+        var tudo = new ArrayList<Node>(cartoes());
+        tudo.addAll(formas());
+        var fora = new ArrayList<Node>();
+        if (!so.isEmpty()) {
+            for (Node n : tudo) if (n.isVisible() && !so.contains(n)) fora.add(n);
+            tudo.retainAll(so);
+        }
         try {
+            for (Node n : fora) n.setVisible(false);
             olhar(0, 0, 1);
-            var tudo = new ArrayList<Node>(cartoes());
-            tudo.addAll(formas());
             Bounds b = tudo.getFirst().getBoundsInParent();
             for (Node n : tudo) {
                 Bounds c = n.getBoundsInParent();
@@ -341,6 +350,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
                     (b.getMinX() - margem) * escala, (b.getMinY() - margem) * escala, w * escala, h * escala));
             return mundo.snapshot(opcoes, null);
         } finally {
+            for (Node n : fora) n.setVisible(true);
             for (Node n : cartoes()) ((Cartao) n).paraFoto(0);
             grupo.setVisible(true);
             olhar(x, y, z);
@@ -556,7 +566,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         else aoSelecionar.run();
     }
 
-    private void escolher(List<Alvo> quais) {
+    void escolher(List<Alvo> quais) {
         if (quais.size() == 1) {
             grupo.limpar();
             ((Node) quais.getFirst()).requestFocus();

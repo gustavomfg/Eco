@@ -45,6 +45,7 @@ Precisa de Java 27.
 | Exportar como README | menu, ou `Ctrl+Shift+R`: cria `README.md` e `quadro.png` na pasta do quadro |
 | Perguntar à IA | selecionar os textos e `Ctrl+K`; veja abaixo |
 | Enviar e puxar do GitHub | menu; veja abaixo |
+| Compartilhar no Discord | menu; veja abaixo |
 | Tema e fundo | menu |
 
 ## Perguntar à IA
@@ -68,6 +69,18 @@ guarda a senha: quem fala com o GitHub é o `gh`.
 - Cada quadro tem o próprio repositório, criado **privado**. Antes do primeiro envio, o Eco mostra o que vai subir.
 - Só sobem os cartões, os desenhos, as posições, o README e a imagem. A `lixeira` e qualquer outro arquivo ficam de fora.
 - Se o quadro mudou aqui e no GitHub, puxar deixa o daqui como está e traz a outra versão como um quadro separado.
+
+## Discord
+
+"Compartilhar no Discord…", no menu, mostra uma prévia da imagem e do texto que vão. Com algo selecionado, vai só a
+seleção; sem nada, o quadro inteiro. Só o botão "Enviar" envia.
+
+- Usa um webhook: nas configurações do canal, em Integrações, crie um e copie o link. Quem tem o link pode postar no canal.
+- O link e o apelido que você dá ao canal ficam no cofre de senhas do sistema, pelo programa `secret-tool`. O Eco nunca
+  os grava em arquivo.
+- Os textos dos cartões e soltos só vão se você marcar. Um `@everyone` no texto não chama ninguém.
+- Depois de enviar, dá para apagar a mensagem enquanto o painel está aberto.
+- O Eco se identifica ao Discord com o endereço deste repositório e a versão, como o Discord pede.
 
 ## Onde fica
 

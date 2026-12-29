@@ -67,6 +67,8 @@ final class Pergunta extends StackPane {
 
         setOnMousePressed(e -> fechar.run());
         addEventFilter(KeyEvent.KEY_PRESSED, this::tecla);
+        // O que o campo não usou não chega aos atalhos do menu.
+        addEventHandler(KeyEvent.ANY, e -> e.consume());
     }
 
     void focar() {
@@ -81,8 +83,16 @@ final class Pergunta extends StackPane {
     private void tecla(KeyEvent e) {
         if (e.getCode() == KeyCode.ENTER) tentar();
         else if (e.getCode() == KeyCode.ESCAPE) fechar.run();
-        else if (e.getCode() != KeyCode.TAB) return; // o Tab levaria o cursor para os cartões atrás
+        else if (e.getCode() == KeyCode.TAB) proximoCampo(); // sozinho, o Tab levaria o cursor para os cartões atrás
+        else return;
         e.consume();
+    }
+
+    /** O meio também pode ter campos. */
+    private void proximoCampo() {
+        var campos = java.util.List.copyOf(lookupAll(".text-field"));
+        if (campos.size() < 2) return;
+        campos.get((campos.indexOf(getScene().getFocusOwner()) + 1) % campos.size()).requestFocus();
     }
 
     private void tentar() {

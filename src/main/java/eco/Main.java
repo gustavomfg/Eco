@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import javax.imageio.ImageIO;
 
@@ -30,6 +31,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
@@ -47,6 +49,9 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 
 public class Main extends Application {
+
+    /** O nome do link do Discord no cofre. */
+    private static final String COFRE_DISCORD = "discord";
 
     private final Preferencias preferencias = new Preferencias();
     private final StackPane raiz = new StackPane();
@@ -71,6 +76,8 @@ public class Main extends Application {
     /** A última resposta guardada e o cartão dela, para não guardar duas vezes. */
     private Consulta.Resposta guardada;
     private Cartao cartaoGuardado;
+    /** A prévia do Discord, se está aberta. */
+    private PainelDiscord previa;
     private final Button abrirPerguntas = new Button("Perguntar");
     /** Cobre a janela enquanto o git trabalha: nada pode mudar o quadro no meio. */
     private StackPane espera;
@@ -180,6 +187,7 @@ public class Main extends Application {
                 new SeparatorMenuItem(),
                 item("Enviar para o GitHub…", null, this::enviar),
                 item("Puxar do GitHub", null, this::puxar),
+                item("Compartilhar no Discord…", null, this::compartilhar),
                 new SeparatorMenuItem(), tema, fundo);
         menu.getStyleClass().add("botao-menu");
         menu.setFocusTraversable(false);
@@ -688,8 +696,133 @@ public class Main extends Application {
         }, motivo -> recado("Não puxei do GitHub", motivo));
     }
 
+    /** O Discord de verdade. */
+    Discord discord() {
+        return new Discord(Discord.ENDERECO, java.time.Duration.ofMinutes(2));
+    }
+
+    /** Abre a prévia do que está selecionado, ou do quadro inteiro. Nada sai daqui sem o clique em Enviar. */
+    private void compartilhar() {
+        var itens = quadro.selecionados();
+        var deste = quadro;
+        quadro.requestFocus(); // um texto em edição e vazio sai do quadro aqui
+        if (quadro.vazio.get()) {
+            avisar("O quadro está vazio", false);
+            return;
+        }
+        esperar("Abrindo o cofre de senhas…", () -> {
+            String guardado = Cofre.ler(COFRE_DISCORD);
+            return guardado == null ? "" : guardado;
+        }, guardado -> {
+            var destino = Discord.Destino.doCofre(guardado);
+            if (destino != null) prever(deste, itens, destino);
+            else pedirLink(d -> prever(deste, itens, d), this::fecharPergunta);
+        }, erro -> recado("Não consegui abrir o cofre", erro));
+    }
+
+    /** Fotografa agora, com o quadro já coberto pela prévia: o que ela mostra não fica velho. */
+    private void prever(Quadro deste, List<Alvo> itens, Discord.Destino destino) {
+        if (deste != quadro || quadro.vazio.get() || itens.stream().anyMatch(a -> a.getParent() == null)) {
+            avisar("O quadro mudou. Compartilhe de novo", false);
+            return;
+        }
+        PainelDiscord.Pacote pacote;
+        try {
+            byte[] png = png(itens);
+            quadro.escolher(itens); // a foto tira a seleção
+            var textos = itens.isEmpty()
+                    ? Leiame.emOrdem(quadro.trechos(), Leiame.Trecho::onde).stream().map(Leiame.Trecho::texto)
+                    : quadro.textosSelecionados().stream().map(Consulta.Fonte::texto);
+            pacote = new PainelDiscord.Pacote(png, textos.map(String::strip).filter(t -> !t.isEmpty())
+                    .collect(Collectors.joining("\n\n")), itens.size());
+        } catch (IOException e) {
+            recado("Não abri a prévia", "Não consegui fazer a imagem.");
+            return;
+        }
+        aviso.setVisible(false);
+        previa = new PainelDiscord(discord(), pacote, destino, this::trocarLink, this::esquecerLink, this::fecharPrevia);
+        raiz.getChildren().add(previa);
+        previa.focar();
+    }
+
+    private void fecharPrevia() {
+        raiz.getChildren().remove(previa);
+        previa = null;
+        quadro.requestFocus();
+    }
+
+    private void trocarLink() {
+        pedirLink(d -> {
+            previa.destino(d);
+            previa.dizer("Link trocado. Confira o destino antes de enviar.", false);
+            previa.focar();
+        }, () -> {
+            fecharPergunta();
+            previa.focar();
+        });
+    }
+
+    private void esquecerLink() {
+        esperar("Esquecendo o link…", () -> {
+            Cofre.apagar(COFRE_DISCORD);
+            return true;
+        }, feito -> {
+            fecharPrevia();
+            recado("Link esquecido", "Ele saiu do cofre de senhas. Para o link parar de funcionar de vez, "
+                    + "apague também o webhook no Discord.");
+        }, erro -> {
+            previa.dizer(erro, true);
+            previa.focar();
+        });
+    }
+
+    /** Pede o apelido e o link, e guarda os dois só no cofre. O link não aparece nem enquanto é colado. */
+    private void pedirLink(Consumer<Discord.Destino> depois, Runnable desistir) {
+        fecharPergunta();
+        var apelido = new TextField();
+        apelido.setPromptText("Por exemplo: grupo de estudos");
+        var meio = new VBox(10, paragrafo("""
+                No Discord, abra as configurações do canal, em Integrações, crie um webhook e copie o link dele. É \
+                preciso ter a permissão “Gerenciar webhooks”.
+
+                Quem tem o link pode postar no canal. O Eco guarda só no cofre de senhas do sistema, e não na pasta \
+                do quadro."""),
+                paragrafo("Apelido do canal, para você saber para onde vai:"), apelido, paragrafo("Link do webhook:"));
+        pergunta = new Pergunta("Canal do Discord", meio, "Cole o link", "", "Guardar", link -> {
+            String nome = apelido.getText().strip();
+            if (nome.contains("/") || nome.length() > 40) {
+                apelido.clear(); // pode ser o link, no campo errado
+                return nome.contains("/") ? "O apelido não pode ter barra. O link vai no outro campo"
+                        : "O apelido pode ter até 40 letras";
+            }
+            if (nome.isEmpty()) return "Dê um apelido para o canal";
+            if (link.isEmpty()) return "Cole o link do webhook";
+            var destino = Discord.Destino.de(nome, link);
+            if (destino == null) return "Isso não é um link de webhook do Discord: confira se copiou inteiro";
+            fecharPergunta();
+            esperar("Guardando o link…", () -> {
+                Cofre.guardar(COFRE_DISCORD, "Eco: link do Discord", destino.paraCofre());
+                return destino;
+            }, depois, erro -> {
+                if (previa == null) {
+                    recado("Não guardei o link", erro);
+                    return;
+                }
+                previa.dizer(erro, true);
+                previa.focar();
+            });
+            return null;
+        }, desistir, new PasswordField());
+        raiz.getChildren().add(pergunta);
+        apelido.requestFocus();
+    }
+
     private byte[] png() throws IOException {
-        var foto = quadro.imagem();
+        return png(List.of());
+    }
+
+    private byte[] png(List<Alvo> so) throws IOException {
+        var foto = quadro.imagem(so);
         int w = (int) foto.getWidth(), h = (int) foto.getHeight();
         int[] pontos = new int[w * h];
         foto.getPixelReader().getPixels(0, 0, w, h, PixelFormat.getIntArgbInstance(), pontos, 0, w);

@@ -218,3 +218,22 @@
 .perguntas .text-area:focused { -fx-background-color: -eco-destaque, -eco-cartao; }
 .perguntas .text-area .scroll-pane, .perguntas .text-area .viewport, .perguntas .text-area .content { -fx-background-color: transparent; }
 .perguntas .guardar { -fx-background-color: -eco-borda, -eco-cartao; -fx-background-insets: 0, 1; -fx-background-radius: 7, 6; }
+
+.discord .miudo { -fx-text-fill: -eco-suave; -fx-font-size: 12.5px; }
+.discord .hyperlink { -fx-text-fill: -eco-destaque; -fx-padding: 0; -fx-border-width: 0; }
+.discord .rolagem, .discord .rolagem > .viewport { -fx-background-color: transparent; -fx-padding: 0; }
+.discord .foto-discord { -fx-background-color: -eco-borda, -eco-fundo; -fx-background-insets: 0, 1; -fx-padding: 6; -fx-cursor: hand; }
+.discord .check-box { -fx-text-fill: -eco-texto; }
+.discord .check-box > .box { -fx-background-color: -eco-suave, -eco-cartao; -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
+.discord .check-box:selected > .box > .mark { -fx-background-color: -eco-destaque; }
+.discord .text-area {
+    -fx-background-color: -eco-borda, -eco-cartao;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 7, 6;
+    -fx-text-fill: -eco-texto;
+    -fx-prompt-text-fill: -eco-suave;
+    -fx-highlight-fill: -eco-destaque;
+}
+.discord .text-area:focused { -fx-background-color: -eco-destaque, -eco-cartao; }
+.discord .text-area .scroll-pane, .discord .text-area .viewport, .discord .text-area .content { -fx-background-color: transparent; }
+.ampliada { -fx-background-radius: 0; -fx-padding: 8; }
