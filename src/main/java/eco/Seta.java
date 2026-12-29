@@ -5,6 +5,7 @@ import java.util.Locale;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
@@ -13,8 +14,7 @@ final class Seta extends Forma {
 
     private static final double ABERTURA = Math.toRadians(27);
 
-    private final double x0, y0;
-    private double x1, y1;
+    private double x0, y0, x1, y1;
     private final Path linha = new Path();
 
     Seta(double x, double y) {
@@ -30,6 +30,23 @@ final class Seta extends Forma {
     void puxar(double x, double y) {
         x1 = x;
         y1 = y;
+        estilizar();
+    }
+
+    /** Onde está o fim (a cabeça) ou o começo, no espaço do quadro. */
+    Point2D ponta(boolean fim) {
+        return new Point2D((fim ? x1 : x0) + getLayoutX(), (fim ? y1 : y0) + getLayoutY());
+    }
+
+    void levar(boolean fim, Point2D p) {
+        double x = p.getX() - getLayoutX(), y = p.getY() - getLayoutY();
+        if (fim) {
+            x1 = x;
+            y1 = y;
+        } else {
+            x0 = x;
+            y0 = y;
+        }
         estilizar();
     }
 

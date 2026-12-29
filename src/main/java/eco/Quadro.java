@@ -51,9 +51,13 @@ final class Quadro extends Pane implements Forma.Ouvinte {
     private final Translate camera = new Translate();
     private final Scale zoom = new Scale(1, 1);
     private final Moldura moldura = new Moldura(zoom.xProperty(), this::redimensionou);
-    private final Pane mundo = new Pane(cartoes, formas, moldura);
-    private final ChangeListener<Node> foco = (o, antes, agora) ->
-            moldura.envolver(agora instanceof Forma f && formas().contains(f) ? f : null);
+    private final Pontas pontas = new Pontas(zoom.xProperty(), this::redimensionou);
+    private final Pane mundo = new Pane(cartoes, formas, moldura, pontas);
+    private final ChangeListener<Node> foco = (o, antes, agora) -> {
+        Forma escolhida = agora instanceof Forma f && formas().contains(f) ? f : null;
+        moldura.envolver(escolhida);
+        pontas.mostrar(escolhida instanceof Seta s ? s : null);
+    };
     final ObjectProperty<Ferramenta> ferramenta = new SimpleObjectProperty<>(Ferramenta.SELECIONAR);
     final BooleanBinding vazio = Bindings.isEmpty(cartoes.getChildren()).and(Bindings.isEmpty(formas.getChildren()));
 
