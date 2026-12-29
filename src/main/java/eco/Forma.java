@@ -1,8 +1,9 @@
 package eco;
 
+import java.util.UUID;
+
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Group;
 import javafx.scene.input.KeyCode;
@@ -14,7 +15,7 @@ import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 
 /** Algo desenhado no quadro. Com a ferramenta de seleção, dá para clicar, mover e apagar. */
-abstract class Forma extends Group {
+abstract class Forma extends Group implements Alvo {
 
     /** O que o quadro faz quando a forma muda. */
     interface Ouvinte {
@@ -95,16 +96,20 @@ abstract class Forma extends Group {
         alvo.setStrokeWidth(Math.max(12, pincel.get().largura() + 6));
     }
 
-    /** O retângulo que a forma ocupa no quadro, sem contar a grossura da linha. */
-    abstract Bounds caixa();
+    /** A forma ganha um nome no arquivo quando a primeira seta gruda nela. */
+    @Override
+    public String chave() {
+        if (getId() == null) setId("f" + UUID.randomUUID().toString().substring(0, 8));
+        return "#" + getId();
+    }
 
     /** Começa a redimensionar, ou devolve null se a forma não se redimensiona. */
     Ajuste ajuste() {
         return null;
     }
 
-    /** Quanto a linha passa da caixa. */
-    double folga() {
+    @Override
+    public double folga() {
         return pincel.get().largura() / 2;
     }
 

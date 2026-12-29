@@ -31,6 +31,7 @@ Precisa de Java 27.
 | Espessura e ponta | barra que aparece ao desenhar ou com um desenho selecionado |
 | Redimensionar um desenho | clicar nele e puxar um canto ou lado; `Shift` no canto mantém a proporção |
 | Mudar uma seta | clicar nela e arrastar a bolinha de uma ponta; `Shift` trava o ângulo |
+| Ligar com uma seta | soltar a ponta em cima de um cartão ou desenho: ela gruda e acompanha; `Ctrl` não deixa grudar |
 | Texto solto | `T` e clicar; `Esc` ou clicar fora termina, dois cliques editam |
 | Mover ou apagar um desenho | na seleção: arrastar pela linha, ou clicar e `Delete` |
 | Desfazer | `Ctrl+Z` fora do texto (desenhos e cartões apagados) |

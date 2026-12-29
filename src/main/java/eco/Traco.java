@@ -51,7 +51,7 @@ final class Traco extends Forma {
     }
 
     @Override
-    Bounds caixa() {
+    public Bounds caixa() {
         double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
         for (Point2D p : pontos) {
             x0 = Math.min(x0, p.getX());
@@ -60,6 +60,31 @@ final class Traco extends Forma {
             y1 = Math.max(y1, p.getY());
         }
         return new BoundingBox(x0 + getLayoutX(), y0 + getLayoutY(), x1 - x0, y1 - y0);
+    }
+
+    /** Num risco, só vale perto da linha: um círculo à mão não é uma caixa cheia. */
+    @Override
+    public boolean pega(Point2D p, Point2D deFora, double tolerancia) {
+        double limite = tolerancia + folga();
+        Point2D q = p.subtract(getLayoutX(), getLayoutY()), a = pontos.getFirst();
+        for (Point2D b : pontos) {
+            Point2D ab = b.subtract(a);
+            double t = ab.magnitude() < 1e-9 ? 0
+                    : Math.clamp(q.subtract(a).dotProduct(ab) / ab.dotProduct(ab), 0, 1);
+            if (q.distance(a.add(ab.multiply(t))) <= limite) return true;
+            a = b;
+        }
+        return false;
+    }
+
+    @Override
+    public double area() {
+        return 0;
+    }
+
+    @Override
+    public Point2D encostar(Point2D mira, Point2D de) {
+        return mira;
     }
 
     @Override
@@ -83,7 +108,7 @@ final class Traco extends Forma {
     }
 
     @Override
-    double folga() {
+    public double folga() {
         return caligrafica() ? pincel.get().grossura() * 1.2 : super.folga();
     }
 

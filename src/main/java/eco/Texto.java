@@ -68,13 +68,13 @@ final class Texto extends Forma {
     }
 
     @Override
-    Bounds caixa() {
+    public Bounds caixa() {
         var b = visivel.getLayoutBounds();
         return new BoundingBox(getLayoutX(), getLayoutY(), b.getWidth(), b.getHeight());
     }
 
     @Override
-    double folga() {
+    public double folga() {
         return 0;
     }
 
@@ -146,27 +146,10 @@ final class Texto extends Forma {
         double y = getLayoutY() + letra; // no SVG, o y é o da base das letras
         for (String linha : conteudo().split("\n", -1)) {
             s.append(String.format(Locale.ROOT, "<tspan x=\"%.2f\" y=\"%.2f\">", getLayoutX(), y))
-                    .append(escapar(linha)).append("</tspan>");
+                    .append(Desenho.escapar(linha)).append("</tspan>");
             y += letra * LINHA;
         }
         return s.append("</text>").toString();
-    }
-
-    /** Um caractere que o XML não aceita (vindo de um colar) deixaria o desenho inteiro ilegível. */
-    private static String escapar(String linha) {
-        var s = new StringBuilder();
-        linha.codePoints().forEach(c -> {
-            switch (c) {
-                case '&' -> s.append("&amp;");
-                case '<' -> s.append("&lt;");
-                case '>' -> s.append("&gt;");
-                default -> {
-                    boolean vale = c == '\t' || c >= 0x20 && c < 0xD800 || c > 0xDFFF && c < 0xFFFE || c > 0xFFFF;
-                    if (vale) s.appendCodePoint(c);
-                }
-            }
-        });
-        return s.toString();
     }
 
     @Override

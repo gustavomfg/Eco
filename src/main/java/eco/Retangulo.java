@@ -37,7 +37,7 @@ final class Retangulo extends Forma {
     }
 
     @Override
-    Bounds caixa() {
+    public Bounds caixa() {
         return new BoundingBox(linha.getX() + getLayoutX(), linha.getY() + getLayoutY(),
                 linha.getWidth(), linha.getHeight());
     }

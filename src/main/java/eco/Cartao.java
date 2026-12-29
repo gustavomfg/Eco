@@ -1,5 +1,7 @@
 package eco;
 
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollBar;
@@ -14,12 +16,13 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /** Um cartão do quadro: a barra (arrastar, apagar) e o texto. */
-final class Cartao extends VBox {
+final class Cartao extends VBox implements Alvo {
 
     static final double LARGURA = 260;
     static final double ALTURA = 170;
 
-    final String nome;
+    /** O arquivo. Só muda se o cartão volta da lixeira e o nome antigo já foi reusado. */
+    String nome;
     final TextArea texto = new TextArea();
     boolean alterado;
 
@@ -72,6 +75,16 @@ final class Cartao extends VBox {
         addEventFilter(MouseEvent.MOUSE_PRESSED, e -> toFront());
 
         getChildren().addAll(barra, texto);
+    }
+
+    @Override
+    public Bounds caixa() {
+        return new BoundingBox(getLayoutX(), getLayoutY(), LARGURA, ALTURA);
+    }
+
+    @Override
+    public String chave() {
+        return "cartao:" + nome;
     }
 
     /** O texto tem mais linhas do que cabem, então o scroll é dele quando está em edição. */

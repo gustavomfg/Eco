@@ -12,7 +12,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.shape.Circle;
 
-/** As duas bolinhas da seta selecionada: arrastar uma muda aquela ponta, e a outra fica parada. */
+/** As duas bolinhas da seta selecionada: arrastar uma muda aquela ponta, e solta em cima de algo ela gruda. */
 final class Pontas extends Group {
 
     /** Medidas em pixels da tela, iguais em qualquer zoom. */
@@ -35,9 +35,10 @@ final class Pontas extends Group {
         private void pegar(MouseEvent e) {
             e.consume();
             if (e.getButton() != MouseButton.PRIMARY) return;
-            antes = seta.ponta(fim);
+            antes = seta.estado();
+            mexeu = false;
             // A bolinha não pula para o cursor quando é pega pela beirada.
-            pega = getParent().sceneToLocal(e.getSceneX(), e.getSceneY()).subtract(antes);
+            pega = getParent().sceneToLocal(e.getSceneX(), e.getSceneY()).subtract(seta.ponta(fim));
         }
 
         private void puxar(MouseEvent e) {
@@ -45,35 +46,46 @@ final class Pontas extends Group {
             if (antes == null) return;
             Point2D ate = getParent().sceneToLocal(e.getSceneX(), e.getSceneY()).subtract(pega);
             seta.levar(fim, e.isShiftDown() ? travar(seta.ponta(!fim), ate) : ate);
+            mexeu = true;
+            cola.realcar(e.isShortcutDown() ? null : cola.achar(seta, fim));
         }
 
         private void soltar(MouseEvent e) {
             e.consume();
             if (antes == null || e.getButton() != MouseButton.PRIMARY) return;
             Seta mexida = seta;
-            Point2D volta = antes;
+            Seta.Estado volta = antes;
             antes = null;
-            if (mexida.ponta(fim).equals(volta)) return;
+            cola.realcar(null);
+            if (!mexeu) return;
             if (mexida.tamanho() * zoom.get() < MINIMO) {
-                mexida.levar(fim, volta); // uma ponta em cima da outra faria a seta sumir
+                mexida.voltar(volta); // uma ponta em cima da outra faria a seta sumir
                 return;
             }
-            aoMudar.accept(mexida, () -> mexida.levar(fim, volta));
+            if (!e.isShortcutDown()) {
+                mexida.grudar(fim, cola.achar(mexida, fim));
+                mexida.seguir();
+            }
+            if (!mexida.estado().equals(volta)) aoMudar.accept(mexida, () -> mexida.voltar(volta));
         }
     }
 
     private final ObservableDoubleValue zoom;
     private final BiConsumer<Forma, Runnable> aoMudar;
+    private final Cola cola;
     private final Bolinha inicio = new Bolinha(false), fim = new Bolinha(true);
     private final ChangeListener<Bounds> mudou = (o, a, b) -> posicionar();
 
     private Seta seta;
-    private Point2D antes, pega;
+    private Seta.Estado antes;
+    private Point2D pega;
+    private boolean mexeu;
 
     /** aoMudar recebe a seta e como desfazer. */
-    Pontas(ObservableDoubleValue zoom, BiConsumer<Forma, Runnable> aoMudar) {
+    Pontas(ObservableDoubleValue zoom, BiConsumer<Forma, Runnable> aoMudar, Cola cola) {
         this.zoom = zoom;
         this.aoMudar = aoMudar;
+        this.cola = cola;
         getChildren().addAll(inicio, fim);
         setVisible(false);
         zoom.addListener(o -> posicionar());

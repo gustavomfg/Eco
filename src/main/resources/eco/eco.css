@@ -99,6 +99,7 @@
 .forma:focused .contorno { -fx-stroke: -eco-destaque; }
 
 .moldura { -fx-stroke: -eco-destaque; -fx-opacity: 0.6; }
+.realce { -fx-stroke: -eco-destaque; -fx-opacity: 0.45; }
 .alca { -fx-fill: -eco-cartao; -fx-stroke: -eco-destaque; }
 
 .contorno.caligrafica { -fx-fill: -eco-texto; }

@@ -26,6 +26,10 @@ final class Desenho {
         for (Forma f : formas) {
             String svg = f.svg();
             if (svg.isEmpty()) continue;
+            if (f.getId() != null) {
+                int nome = svg.indexOf(' ');
+                svg = svg.substring(0, nome) + " id=\"" + escapar(f.getId()) + "\"" + svg.substring(nome);
+            }
             corpo.append("  ").append(svg).append('\n');
             var b = f.getBoundsInParent();
             x0 = Math.min(x0, b.getMinX());
@@ -56,7 +60,10 @@ final class Desenho {
             for (int i = 0; i < tudo.getLength(); i++) {
                 Forma f = forma((Element) tudo.item(i));
                 if (f == null) continue;
-                f.pintar(pincel((Element) tudo.item(i)));
+                var lido = (Element) tudo.item(i);
+                f.pintar(pincel(lido));
+                if (!lido.getAttribute("id").isEmpty()) f.setId(lido.getAttribute("id"));
+                if (f instanceof Seta s) s.lerLigacoes(lido.getAttribute("data-inicio"), lido.getAttribute("data-fim"));
                 formas.add(f);
             }
             return formas;
@@ -123,6 +130,24 @@ final class Desenho {
         if (grossura.isEmpty()) grossura = e.getAttribute("stroke-width");
         return new Pincel(grossura.isEmpty() ? Pincel.PADRAO.grossura() : numero(grossura),
                 Pincel.Ponta.de(e.getAttribute("data-ponta")));
+    }
+
+    /** Um caractere que o XML não aceita (vindo de um colar) deixaria o desenho inteiro ilegível. */
+    static String escapar(String texto) {
+        var s = new StringBuilder();
+        texto.codePoints().forEach(c -> {
+            switch (c) {
+                case '&' -> s.append("&amp;");
+                case '<' -> s.append("&lt;");
+                case '>' -> s.append("&gt;");
+                case '"' -> s.append("&quot;");
+                default -> {
+                    boolean vale = c == '\t' || c >= 0x20 && c < 0xD800 || c > 0xDFFF && c < 0xFFFE || c > 0xFFFF;
+                    if (vale) s.appendCodePoint(c);
+                }
+            }
+        });
+        return s.toString();
     }
 
     private static double numero(String s) throws IOException {

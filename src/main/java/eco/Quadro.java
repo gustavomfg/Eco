@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
@@ -19,6 +20,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
@@ -31,14 +33,17 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import javafx.util.Duration;
 
 /** O quadro infinito: a câmera (arrastar e zoom), os cartões e as formas por cima deles. */
-final class Quadro extends Pane implements Forma.Ouvinte {
+final class Quadro extends Pane implements Forma.Ouvinte, Cola {
 
     private static final double ZOOM_MIN = 0.1, ZOOM_MAX = 5;
+    /** Distância, em pixels da tela, em que uma ponta de seta ainda gruda. */
+    private static final double IMA = 12;
     private static final KeyCombination DESFAZER = KeyCombination.valueOf("Shortcut+Z");
 
     private final Pasta pasta;
@@ -51,8 +56,9 @@ final class Quadro extends Pane implements Forma.Ouvinte {
     private final Translate camera = new Translate();
     private final Scale zoom = new Scale(1, 1);
     private final Moldura moldura = new Moldura(zoom.xProperty(), this::redimensionou);
-    private final Pontas pontas = new Pontas(zoom.xProperty(), this::redimensionou);
-    private final Pane mundo = new Pane(cartoes, formas, moldura, pontas);
+    private final Pontas pontas = new Pontas(zoom.xProperty(), this::redimensionou, this);
+    private final Rectangle realce = new Rectangle();
+    private final Pane mundo = new Pane(cartoes, formas, realce, moldura, pontas);
     private final ChangeListener<Node> foco = (o, antes, agora) -> {
         Forma escolhida = agora instanceof Forma f && formas().contains(f) ? f : null;
         moldura.envolver(escolhida);
@@ -83,6 +89,10 @@ final class Quadro extends Pane implements Forma.Ouvinte {
         mundo.getTransforms().addAll(camera, zoom);
         for (Pane camada : List.of(mundo, cartoes, formas)) camada.setPickOnBounds(false);
         getChildren().addAll(fundo, mundo);
+        realce.getStyleClass().add("realce");
+        realce.setFill(null);
+        realce.setMouseTransparent(true);
+        realce.setVisible(false);
         fundo.widthProperty().bind(widthProperty());
         fundo.heightProperty().bind(heightProperty());
         for (var muda : List.of(widthProperty(), heightProperty(), backgroundProperty(),
@@ -207,6 +217,7 @@ final class Quadro extends Pane implements Forma.Ouvinte {
             svg = pasta.lerDesenho();
             if (svg.isBlank()) return;
             for (Forma f : Desenho.deSvg(svg)) incluir(f);
+            ligarSetas();
         } catch (IOException e) {
             pasta.separarDesenho();
             avisar.accept("Não consegui ler o desenho; guardei o arquivo como \"desenho ilegível\"");
@@ -254,21 +265,74 @@ final class Quadro extends Pane implements Forma.Ouvinte {
         if (acao != null && desfazer.contains(acao) && acao.getAsBoolean()) desfazer.remove(acao);
     }
 
-    private boolean restaurar(Path naLixeira, String antigo, String texto, double x, double y) {
+    /** O mesmo cartão volta ao quadro, então as setas que estavam grudadas nele continuam valendo. */
+    private boolean restaurar(Path naLixeira, Cartao c) {
         try {
-            String nome = pasta.restaurar(naLixeira, antigo);
-            Cartao c = adicionar(nome, texto, x, y);
-            guardarPosicao(c);
-            c.requestFocus();
-            return true;
+            c.nome = pasta.restaurar(naLixeira, c.nome);
         } catch (IOException e) {
             avisar.accept("Não consegui trazer o cartão de volta");
             return false;
         }
+        cartoes().add(c);
+        guardarPosicao(c);
+        acompanhar(c);
+        desenhoMudou();
+        c.requestFocus();
+        return true;
+    }
+
+    private void ligarSetas() {
+        var alvos = new HashMap<String, Alvo>();
+        for (Node n : cartoes()) alvos.put(((Alvo) n).chave(), (Alvo) n);
+        // Só as que têm nome: as outras nunca tiveram seta grudada.
+        for (Node n : formas()) if (n.getId() != null) alvos.putIfAbsent(((Alvo) n).chave(), (Alvo) n);
+        for (Node n : formas()) if (n instanceof Seta s) s.ligar(alvos);
+        for (Node n : formas()) if (n instanceof Seta s && s.seguir()) desenhoMudou();
+    }
+
+    /** O alvo se moveu, cresceu ou voltou: as setas grudadas nele vão junto. */
+    private void acompanhar(Alvo alvo) {
+        for (Node n : formas()) {
+            if (!(n instanceof Seta s)) continue;
+            boolean dele = s.ancora(false) != null && s.ancora(false).alvo() == alvo
+                    || s.ancora(true) != null && s.ancora(true).alvo() == alvo;
+            if (dele && s.seguir()) desenhoMudou();
+        }
+    }
+
+    @Override
+    public Ancora achar(Seta s, boolean fim) {
+        Point2D p = s.ponta(fim), outra = s.ponta(!fim);
+        Alvo melhor = null;
+        for (Pane camada : List.of(cartoes, formas)) {
+            for (Node n : camada.getChildren()) {
+                var a = (Alvo) n;
+                if (a instanceof Seta || s.ancora(!fim) != null && s.ancora(!fim).alvo() == a) continue;
+                if (!a.pega(p, outra, IMA / zoom.getX())) continue;
+                if (melhor == null || a.area() <= melhor.area()) melhor = a;
+            }
+        }
+        return melhor == null ? null : Ancora.em(melhor, p);
+    }
+
+    @Override
+    public void realcar(Ancora a) {
+        realce.setVisible(a != null);
+        if (a == null) return;
+        Bounds c = a.alvo().caixa();
+        double m = a.alvo().folga() + 3 / zoom.getX();
+        realce.setX(c.getMinX() - m);
+        realce.setY(c.getMinY() - m);
+        realce.setWidth(c.getWidth() + 2 * m);
+        realce.setHeight(c.getHeight() + 2 * m);
+        realce.setArcWidth(24);
+        realce.setArcHeight(24);
+        realce.setStrokeWidth(3 / zoom.getX());
     }
 
     private void incluir(Forma f) {
         f.ouvinte = this;
+        f.boundsInParentProperty().addListener((o, antes, agora) -> acompanhar(f));
         formas().add(f);
     }
 
@@ -279,6 +343,8 @@ final class Quadro extends Pane implements Forma.Ouvinte {
         desenhoMudou();
         return () -> {
             formas().add(Math.min(lugar, formas().size()), f);
+            acompanhar(f);
+            if (f instanceof Seta s) s.seguir();
             desenhoMudou();
             f.requestFocus();
             return true;
@@ -318,8 +384,28 @@ final class Quadro extends Pane implements Forma.Ouvinte {
     @Override
     public void moveu(Forma f, double x, double y) {
         desenhoMudou();
+        if (f instanceof Seta s) {
+            moveuSeta(s, x - s.getLayoutX(), y - s.getLayoutY());
+            return;
+        }
         desfazer.push(() -> {
             f.relocar(x, y);
+            desenhoMudou();
+            return true;
+        });
+    }
+
+    /** Arrastar a seta inteira solta as pontas grudadas, a não ser que ainda estejam junto de um alvo. */
+    private void moveuSeta(Seta s, double dx, double dy) {
+        var agora = s.estado();
+        var antes = new Seta.Estado(agora.inicio().add(dx, dy), agora.fim().add(dx, dy), agora.noInicio(), agora.noFim());
+        s.grudar(false, null);
+        s.grudar(true, null);
+        if (antes.noInicio() != null) s.grudar(false, achar(s, false));
+        if (antes.noFim() != null) s.grudar(true, achar(s, true));
+        s.seguir();
+        desfazer.push(() -> {
+            s.voltar(antes);
             desenhoMudou();
             return true;
         });
@@ -381,6 +467,7 @@ final class Quadro extends Pane implements Forma.Ouvinte {
             c.alterado = true;
             salvarLogo.playFromStart();
         });
+        c.boundsInParentProperty().addListener((o, antes, depois) -> acompanhar(c));
         cartoes().add(c);
         return c;
     }
@@ -396,7 +483,8 @@ final class Quadro extends Pane implements Forma.Ouvinte {
         }
         requestFocus();
         cartoes().remove(c);
-        BooleanSupplier volta = () -> restaurar(onde, c.nome, c.texto.getText(), c.getLayoutX(), c.getLayoutY());
+        desenhoMudou(); // uma seta grudada nele fica solta no arquivo
+        BooleanSupplier volta = () -> restaurar(onde, c);
         desfazer.push(volta);
         aoApagar.accept("Cartão apagado", () -> desfazer(volta));
     }
@@ -446,6 +534,7 @@ final class Quadro extends Pane implements Forma.Ouvinte {
             // Pontos colados demais só deixam a linha tremida e o arquivo grande.
             if (fazendo instanceof Traco t && p.distance(t.ultimo()) * zoom.getX() < 2) return;
             fazendo.puxar(p.getX(), p.getY());
+            if (fazendo instanceof Seta s) realcar(e.isShortcutDown() ? null : achar(s, true));
         } else if (arrastando) {
             camera.setX(e.getX() - pegaX);
             camera.setY(e.getY() - pegaY);
@@ -457,9 +546,17 @@ final class Quadro extends Pane implements Forma.Ouvinte {
         if (fazendo == null || e.getButton() != MouseButton.PRIMARY) return;
         Forma feita = fazendo;
         fazendo = null;
+        realcar(null);
         if (feita.tamanho() * zoom.getX() < 5) {
             formas().remove(feita); // foi um clique, não um arrasto
             return;
+        }
+        if (feita instanceof Seta s && !e.isShortcutDown()) {
+            Ancora fim = achar(s, true), inicio = achar(s, false);
+            s.grudar(true, fim);
+            // As duas pontas no mesmo alvo não ligam nada.
+            if (fim == null || inicio == null || fim.alvo() != inicio.alvo()) s.grudar(false, inicio);
+            s.seguir();
         }
         desenhoMudou();
         desfazerCriacao(feita);
