@@ -1,6 +1,7 @@
 package eco;
 
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -142,6 +143,7 @@ public class Main extends Application {
                 item("Abrir outra pasta…", "Shortcut+O", this::escolherQuadro),
                 item("Salvar", "Shortcut+S", this::salvar),
                 item("Exportar imagem…", "Shortcut+Shift+E", this::escolherImagem),
+                item("Exportar README", "Shortcut+Shift+R", this::exportarLeiame),
                 new SeparatorMenuItem(), tema, fundo);
         menu.getStyleClass().add("botao-menu");
         menu.setFocusTraversable(false);
@@ -366,18 +368,45 @@ public class Main extends Application {
     }
 
     void exportar(File arquivo) {
+        try {
+            Files.write(arquivo.toPath(), png());
+            avisar("Imagem salva em " + arquivo.getName(), false);
+        } catch (IOException e) {
+            avisar("Não consegui salvar a imagem", false);
+        }
+    }
+
+    /** Grava README.md e quadro.png na pasta do quadro. Um arquivo que não foi feito pelo Eco não é tocado. */
+    void exportarLeiame() {
+        quadro.requestFocus(); // um texto em edição e vazio sai do quadro aqui
+        if (quadro.vazio.get()) {
+            avisar("O quadro está vazio", false);
+            return;
+        }
+        if (!quadro.salvar()) return;
+        try {
+            String impede = pasta.impedeLeiame();
+            if (impede != null) {
+                avisar("Já existe um " + impede + " nesta pasta que não foi feito pelo Eco; não mexi nele", false);
+                return;
+            }
+            pasta.escreverLeiame(Leiame.montar(nome(pasta.raiz()), quadro.trechos()), png());
+            avisar("README.md e quadro.png salvos na pasta do quadro", false);
+        } catch (IOException e) {
+            avisar("Não consegui exportar o README", false);
+        }
+    }
+
+    private byte[] png() throws IOException {
         var foto = quadro.imagem();
         int w = (int) foto.getWidth(), h = (int) foto.getHeight();
         int[] pontos = new int[w * h];
         foto.getPixelReader().getPixels(0, 0, w, h, PixelFormat.getIntArgbInstance(), pontos, 0, w);
         var imagem = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         imagem.setRGB(0, 0, w, h, pontos, 0, w);
-        try {
-            if (!ImageIO.write(imagem, "png", arquivo)) throw new IOException("sem suporte a PNG");
-            avisar("Imagem salva em " + arquivo.getName(), false);
-        } catch (IOException e) {
-            avisar("Não consegui salvar a imagem", false);
-        }
+        var bytes = new ByteArrayOutputStream();
+        if (!ImageIO.write(imagem, "png", bytes)) throw new IOException("sem suporte a PNG");
+        return bytes.toByteArray();
     }
 
     private void avisar(String texto, boolean comDesfazer) {

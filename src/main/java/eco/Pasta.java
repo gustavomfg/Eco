@@ -1,11 +1,14 @@
 package eco;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 
@@ -47,13 +50,42 @@ final class Pasta {
     }
 
     List<String> cartoes() throws IOException {
+        boolean temLeiame = leiameFeitoAqui();
         try (var arquivos = Files.list(raiz)) {
             return arquivos.filter(Files::isRegularFile)
                     .map(a -> a.getFileName().toString())
-                    .filter(n -> n.endsWith(".md"))
+                    .filter(n -> n.endsWith(".md") && !(temLeiame && n.equals(Leiame.ARQUIVO)))
                     .sorted()
                     .toList();
         }
+    }
+
+    /** Um README.md que já era da pessoa é um cartão como os outros. */
+    private boolean leiameFeitoAqui() throws IOException {
+        Path arquivo = raiz.resolve(Leiame.ARQUIVO);
+        if (!Files.isRegularFile(arquivo)) return false;
+        try (var bytes = Files.newInputStream(arquivo)) {
+            byte[] marca = Leiame.MARCA.getBytes(StandardCharsets.UTF_8);
+            return Arrays.equals(bytes.readNBytes(marca.length), marca);
+        }
+    }
+
+    /** O arquivo que impede de exportar o README aqui, por não ter sido feito pelo Eco, ou null. */
+    String impedeLeiame() throws IOException {
+        if (leiameFeitoAqui()) return null;
+        for (String nome : List.of(Leiame.ARQUIVO, Leiame.IMAGEM)) {
+            if (Files.exists(raiz.resolve(nome), LinkOption.NOFOLLOW_LINKS)) return nome;
+        }
+        return null;
+    }
+
+    /** Grava o README e a imagem dele. */
+    void escreverLeiame(String texto, byte[] png) throws IOException {
+        // O README antes: é a marca dele que diz que a imagem também é do Eco.
+        escrever(Leiame.ARQUIVO, texto);
+        Path temporario = raiz.resolve("." + Leiame.IMAGEM + ".tmp");
+        Files.write(temporario, png);
+        Files.move(temporario, raiz.resolve(Leiame.IMAGEM), StandardCopyOption.REPLACE_EXISTING);
     }
 
     String ler(String nome) throws IOException {

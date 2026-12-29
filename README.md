@@ -40,6 +40,7 @@ Precisa de Java 27.
 | Abrir outra pasta como quadro | menu `☰`, ou `Ctrl+O` |
 | Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |
 | Exportar imagem (PNG) | menu, ou `Ctrl+Shift+E` |
+| Exportar como README | menu, ou `Ctrl+Shift+R`: cria `README.md` e `quadro.png` na pasta do quadro |
 | Tema e fundo | menu |
 
 ## Onde fica

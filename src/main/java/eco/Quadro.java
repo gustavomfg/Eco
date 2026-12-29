@@ -184,6 +184,14 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         }
     }
 
+    /** Os textos do quadro, dos cartões e soltos, e onde estão. */
+    List<Leiame.Trecho> trechos() {
+        var todos = new ArrayList<Leiame.Trecho>();
+        for (Node n : cartoes()) todos.add(new Leiame.Trecho(((Cartao) n).caixa(), ((Cartao) n).texto.getText(), true));
+        for (Node n : formas()) if (n instanceof Texto t) todos.add(new Leiame.Trecho(t.caixa(), t.conteudo(), false));
+        return todos;
+    }
+
     private void olhar(double x, double y, double z) {
         camera.setX(x);
         camera.setY(y);
