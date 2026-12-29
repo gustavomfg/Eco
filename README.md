@@ -33,3 +33,7 @@ Em `~/Eco/meu-quadro`, salvo sozinho: um `.md` por cartão e as posições em
 `posicoes.properties`. O que você apaga vai para a pasta `lixeira`, ali dentro.
 
 O Eco anterior, um agente de voz e terminal, está na tag `eco-agente`.
+
+## Licença
+
+[MIT](LICENSE)
