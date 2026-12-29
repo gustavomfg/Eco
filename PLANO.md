@@ -26,3 +26,8 @@ Uma etapa por vez, vista rodando antes da próxima.
 - [ ] Mandar a seleção para outro quadro com `Ctrl+Shift+1` a `Ctrl+Shift+9`
 - [ ] Atalhos editáveis pelo usuário
 - [ ] Apagar quadro, mandando para uma lixeira
+- [ ] Baixar um quadro do GitHub em outro computador
+
+## Lapidação
+
+- [ ] Cartões saem muito claros na imagem exportada
