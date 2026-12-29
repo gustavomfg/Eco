@@ -9,7 +9,11 @@ import java.util.function.Consumer;
 
 import javafx.animation.PauseTransition;
 import javafx.collections.ObservableList;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.SnapshotParameters;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
@@ -17,6 +21,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import javafx.util.Duration;
@@ -33,6 +38,7 @@ final class Quadro extends Pane {
     private final Consumer<String> avisar;
     private final Runnable aoApagar;
 
+    private final Fundo fundo = new Fundo();
     private final Pane mundo = new Pane();
     private final Translate camera = new Translate();
     private final Scale zoom = new Scale(1, 1);
@@ -50,7 +56,13 @@ final class Quadro extends Pane {
         setFocusTraversable(true);
         mundo.getTransforms().addAll(camera, zoom);
         mundo.setPickOnBounds(false);
-        getChildren().add(mundo);
+        getChildren().addAll(fundo, mundo);
+        fundo.widthProperty().bind(widthProperty());
+        fundo.heightProperty().bind(heightProperty());
+        for (var muda : List.of(widthProperty(), heightProperty(), backgroundProperty(),
+                camera.xProperty(), camera.yProperty(), zoom.xProperty())) {
+            muda.addListener(o -> desenharFundo());
+        }
         salvarLogo.setOnFinished(e -> salvar());
 
         setOnMousePressed(this::pegar);
@@ -68,6 +80,56 @@ final class Quadro extends Pane {
 
     ObservableList<Node> cartoes() {
         return mundo.getChildren();
+    }
+
+    void setFundo(Fundo.Tipo tipo) {
+        fundo.tipo = tipo;
+        desenharFundo();
+    }
+
+    private void desenharFundo() {
+        fundo.desenhar(camera.getX(), camera.getY(), zoom.getX(), corDoFundo());
+    }
+
+    /** A cor vem do CSS, conforme o tema. */
+    private Color corDoFundo() {
+        var b = getBackground();
+        return b != null && !b.getFills().isEmpty() && b.getFills().getFirst().getFill() instanceof Color c
+                ? c : Color.WHITE;
+    }
+
+    /** Todos os cartões numa imagem, no dobro do tamanho, seja qual for a posição da câmera. Precisa haver ao menos um. */
+    WritableImage imagem() {
+        requestFocus(); // sem seleção nem cursor de texto na foto
+        double x = camera.getX(), y = camera.getY(), z = zoom.getX();
+        try {
+            olhar(0, 0, 1);
+            Bounds b = cartoes().getFirst().getBoundsInParent();
+            for (Node n : cartoes()) {
+                Bounds c = n.getBoundsInParent();
+                double x0 = Math.min(b.getMinX(), c.getMinX()), y0 = Math.min(b.getMinY(), c.getMinY());
+                b = new BoundingBox(x0, y0,
+                        Math.max(b.getMaxX(), c.getMaxX()) - x0, Math.max(b.getMaxY(), c.getMaxY()) - y0);
+            }
+            double margem = 40, w = b.getWidth() + 2 * margem, h = b.getHeight() + 2 * margem;
+            // Quadros enormes saem menores, para a imagem caber na memória.
+            double escala = Math.min(2, 8000 / Math.max(w, h));
+            var opcoes = new SnapshotParameters();
+            opcoes.setFill(corDoFundo());
+            opcoes.setTransform(new Scale(escala, escala));
+            opcoes.setViewport(new javafx.geometry.Rectangle2D(
+                    (b.getMinX() - margem) * escala, (b.getMinY() - margem) * escala, w * escala, h * escala));
+            return mundo.snapshot(opcoes, null);
+        } finally {
+            olhar(x, y, z);
+        }
+    }
+
+    private void olhar(double x, double y, double z) {
+        camera.setX(x);
+        camera.setY(y);
+        zoom.setX(z);
+        zoom.setY(z);
     }
 
     void carregar() throws IOException {
@@ -190,10 +252,8 @@ final class Quadro extends Pane {
         double depois = Math.clamp(antes * Math.exp(e.getDeltaY() * 0.0025), ZOOM_MIN, ZOOM_MAX);
         var p = sceneToLocal(e.getSceneX(), e.getSceneY());
         // O ponto sob o cursor fica parado.
-        camera.setX(p.getX() - (p.getX() - camera.getX()) * depois / antes);
-        camera.setY(p.getY() - (p.getY() - camera.getY()) * depois / antes);
-        zoom.setX(depois);
-        zoom.setY(depois);
+        olhar(p.getX() - (p.getX() - camera.getX()) * depois / antes,
+                p.getY() - (p.getY() - camera.getY()) * depois / antes, depois);
         e.consume();
     }
 
@@ -201,10 +261,7 @@ final class Quadro extends Pane {
     private void tecla(KeyEvent e) {
         if (e.getTarget() instanceof javafx.scene.control.TextInputControl) return;
         if (e.getCode() == KeyCode.DIGIT0 || e.getCode() == KeyCode.NUMPAD0) {
-            camera.setX(0);
-            camera.setY(0);
-            zoom.setX(1);
-            zoom.setY(1);
+            olhar(0, 0, 1);
         } else if (DESFAZER.match(e)) {
             desfazerApagar();
         }

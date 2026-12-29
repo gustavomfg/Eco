@@ -26,11 +26,17 @@ Precisa de Java 27.
 | Sair do texto | `Esc` |
 | Apagar cartão | `×` na barra, ou `Delete` com o cartão selecionado |
 | Desfazer o apagar | `Ctrl+Z` fora do texto |
+| Abrir outra pasta como quadro | menu `☰`, ou `Ctrl+O` |
+| Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |
+| Exportar imagem (PNG) | menu, ou `Ctrl+Shift+E` |
+| Tema e fundo | menu |
 
 ## Onde fica
 
-Em `~/Eco/meu-quadro`, salvo sozinho: um `.md` por cartão e as posições em
+Em `~/Eco/meu-quadro`, ou na pasta que você abrir, salvo sozinho: um `.md` por cartão e as posições em
 `posicoes.properties`. O que você apaga vai para a pasta `lixeira`, ali dentro.
+
+O último quadro, o tema e o fundo ficam em `~/.config/eco/eco.properties`.
 
 O Eco anterior, um agente de voz e terminal, está na tag `eco-agente`.
 

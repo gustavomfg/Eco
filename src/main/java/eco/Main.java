@@ -1,43 +1,56 @@
 package eco;
 
+import java.awt.image.BufferedImage;
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+
+import javax.imageio.ImageIO;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.beans.binding.Bindings;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.stage.DirectoryChooser;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-public final class Main extends Application {
+public class Main extends Application {
 
+    private final Preferencias preferencias = new Preferencias();
+    private final StackPane raiz = new StackPane();
+    private final Label dica = new Label("Dois cliques para criar um cartão");
     private final Label mensagem = new Label();
     private final Button desfazer = new Button("Desfazer");
     private final HBox aviso = new HBox(mensagem, desfazer);
     private final PauseTransition sumir = new PauseTransition(Duration.seconds(6));
-    private Quadro quadro;
+
+    private Stage janela;
+    private Path onde;
+    Quadro quadro;
 
     @Override
     public void start(Stage janela) throws IOException {
-        // Outra pasta pode ser passada como argumento; sem ele, ~/Eco/meu-quadro.
-        var argumentos = getParameters().getRaw();
-        Path onde = argumentos.isEmpty()
-                ? Path.of(System.getProperty("user.home"), "Eco", "meu-quadro")
-                : Path.of(argumentos.getFirst());
-
-        quadro = new Quadro(new Pasta(onde), t -> avisar(t, false), () -> avisar("Cartão apagado", true));
-
-        var dica = new Label("Dois cliques para criar um cartão");
+        this.janela = janela;
         dica.getStyleClass().add("dica");
         dica.setMouseTransparent(true);
-        dica.visibleProperty().bind(Bindings.isEmpty(quadro.cartoes()));
 
         aviso.getStyleClass().add("aviso");
         aviso.setVisible(false);
@@ -51,18 +64,177 @@ public final class Main extends Application {
         });
         sumir.setOnFinished(e -> aviso.setVisible(false));
 
-        var cena = new Scene(new StackPane(quadro, dica, aviso), 1200, 800);
-        cena.getStylesheets().add(Main.class.getResource("eco.css").toExternalForm());
+        var menu = menu();
+        StackPane.setAlignment(menu, Pos.TOP_LEFT);
+        StackPane.setMargin(menu, new Insets(14));
 
-        quadro.carregar();
-        janela.setTitle("Eco");
-        janela.setScene(cena);
+        raiz.getChildren().addAll(dica, menu, aviso);
+        janela.setScene(new Scene(raiz, 1200, 800));
+        aplicarTema(preferencias.ler("tema", "claro").equals("escuro"));
+        abrirPrimeiro();
+
         // Se não deu para salvar, a janela fica aberta para o texto não se perder.
         janela.setOnCloseRequest(e -> {
             if (!quadro.salvar()) e.consume();
         });
         janela.show();
         quadro.requestFocus();
+    }
+
+    /** A pasta do argumento, ou o último quadro aberto, ou ~/Eco/meu-quadro. */
+    private void abrirPrimeiro() throws IOException {
+        var argumentos = getParameters().getRaw();
+        if (!argumentos.isEmpty()) {
+            mostrar(Path.of(argumentos.getFirst()));
+            return;
+        }
+        String ultimo = preferencias.ler("quadro", "");
+        if (!ultimo.isEmpty()) {
+            try {
+                if (!Files.isDirectory(Path.of(ultimo))) throw new IOException("a pasta não existe");
+                mostrar(Path.of(ultimo));
+                return;
+            } catch (IOException | IllegalArgumentException e) {
+                avisar("Não encontrei o último quadro: " + ultimo, false);
+            }
+        }
+        mostrar(Path.of(System.getProperty("user.home"), "Eco", "meu-quadro"));
+    }
+
+    private MenuButton menu() {
+        var tema = new Menu("Tema", null);
+        var temas = new ToggleGroup();
+        boolean escuro = preferencias.ler("tema", "claro").equals("escuro");
+        tema.getItems().addAll(
+                opcao("Claro", temas, !escuro, () -> setEscuro(false)),
+                opcao("Escuro", temas, escuro, () -> setEscuro(true)));
+
+        var fundo = new Menu("Fundo", null);
+        var fundos = new ToggleGroup();
+        for (Fundo.Tipo t : Fundo.Tipo.values()) {
+            fundo.getItems().add(opcao(t.rotulo, fundos, t == tipoDoFundo(), () -> setFundo(t)));
+        }
+
+        var menu = new MenuButton("☰", null,
+                item("Abrir…", "Shortcut+O", this::escolherQuadro),
+                item("Salvar", "Shortcut+S", this::salvar),
+                item("Exportar imagem…", "Shortcut+Shift+E", this::escolherImagem),
+                new SeparatorMenuItem(), tema, fundo);
+        menu.getStyleClass().add("botao-menu");
+        menu.setFocusTraversable(false);
+        return menu;
+    }
+
+    private static MenuItem item(String texto, String atalho, Runnable acao) {
+        var i = new MenuItem(texto);
+        i.setAccelerator(KeyCombination.valueOf(atalho));
+        i.setOnAction(e -> acao.run());
+        return i;
+    }
+
+    private static RadioMenuItem opcao(String texto, ToggleGroup grupo, boolean marcada, Runnable acao) {
+        var i = new RadioMenuItem(texto);
+        i.setToggleGroup(grupo);
+        i.setSelected(marcada);
+        i.setOnAction(e -> acao.run());
+        return i;
+    }
+
+    void setEscuro(boolean escuro) {
+        aplicarTema(escuro);
+        preferencias.guardar("tema", escuro ? "escuro" : "claro");
+    }
+
+    /** As cores vão na cena, e não na raiz, para os menus (que são janelas à parte) também recebê-las. */
+    private void aplicarTema(boolean escuro) {
+        var folhas = new java.util.ArrayList<String>();
+        folhas.add(Main.class.getResource("eco.css").toExternalForm());
+        if (escuro) folhas.add(Main.class.getResource("escuro.css").toExternalForm());
+        janela.getScene().getStylesheets().setAll(folhas);
+    }
+
+    void setFundo(Fundo.Tipo tipo) {
+        quadro.setFundo(tipo);
+        preferencias.guardar("fundo", tipo.name());
+    }
+
+    private Fundo.Tipo tipoDoFundo() {
+        return Fundo.Tipo.de(preferencias.ler("fundo", ""));
+    }
+
+    private void salvar() {
+        if (quadro.salvar()) avisar("Salvo", false);
+    }
+
+    private void escolherQuadro() {
+        var escolha = new DirectoryChooser();
+        escolha.setTitle("Abrir a pasta de um quadro");
+        if (Files.isDirectory(onde.getParent())) escolha.setInitialDirectory(onde.getParent().toFile());
+        File pasta = escolha.showDialog(janela);
+        if (pasta != null) abrir(pasta.toPath());
+    }
+
+    void abrir(Path pasta) {
+        if (!quadro.salvar()) return; // o aviso de falha já apareceu
+        try {
+            mostrar(pasta);
+            preferencias.guardar("quadro", onde.toString());
+            quadro.requestFocus();
+        } catch (IOException | IllegalArgumentException e) {
+            avisar("Não consegui abrir " + pasta, false);
+        }
+    }
+
+    /** Troca o quadro na tela. Se a pasta não abrir, o atual continua. */
+    private void mostrar(Path pasta) throws IOException {
+        Path inteiro = pasta.toAbsolutePath().normalize();
+        var novo = new Quadro(new Pasta(inteiro), t -> avisar(t, false), () -> avisar("Cartão apagado", true));
+        if (quadro != null) aviso.setVisible(false); // o "Desfazer" era do quadro anterior
+        novo.carregar();
+        novo.setFundo(tipoDoFundo());
+        raiz.getChildren().remove(quadro);
+        raiz.getChildren().addFirst(novo);
+        dica.visibleProperty().bind(Bindings.isEmpty(novo.cartoes()));
+        quadro = novo;
+        onde = inteiro;
+        janela.setTitle("Eco — " + inteiro.getFileName());
+    }
+
+    private void escolherImagem() {
+        if (quadro.cartoes().isEmpty()) {
+            avisar("O quadro está vazio", false);
+            return;
+        }
+        var escolha = new FileChooser();
+        escolha.setTitle("Exportar imagem");
+        escolha.setInitialFileName(onde.getFileName() + ".png");
+        escolha.getExtensionFilters().add(new FileChooser.ExtensionFilter("Imagem PNG", "*.png"));
+        File arquivo = escolha.showSaveDialog(janela);
+        if (arquivo == null) return;
+        if (!arquivo.getName().toLowerCase().endsWith(".png")) {
+            arquivo = new File(arquivo.getPath() + ".png");
+            // Com o nome completado aqui, o diálogo não perguntou se podia substituir.
+            if (arquivo.exists()) {
+                avisar("Já existe " + arquivo.getName() + ", escolha outro nome", false);
+                return;
+            }
+        }
+        exportar(arquivo);
+    }
+
+    void exportar(File arquivo) {
+        var foto = quadro.imagem();
+        int w = (int) foto.getWidth(), h = (int) foto.getHeight();
+        int[] pontos = new int[w * h];
+        foto.getPixelReader().getPixels(0, 0, w, h, PixelFormat.getIntArgbInstance(), pontos, 0, w);
+        var imagem = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        imagem.setRGB(0, 0, w, h, pontos, 0, w);
+        try {
+            if (!ImageIO.write(imagem, "png", arquivo)) throw new IOException("sem suporte a PNG");
+            avisar("Imagem salva em " + arquivo.getName(), false);
+        } catch (IOException e) {
+            avisar("Não consegui salvar a imagem", false);
+        }
     }
 
     private void avisar(String texto, boolean comDesfazer) {
@@ -73,6 +245,7 @@ public final class Main extends Application {
     }
 
     public static void main(String[] args) {
+        System.setProperty("java.awt.headless", "true"); // do AWT só se usa a gravação de PNG
         launch(args);
     }
 }
