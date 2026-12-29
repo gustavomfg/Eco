@@ -100,6 +100,8 @@
 
 .moldura { -fx-stroke: -eco-destaque; -fx-opacity: 0.6; }
 .realce { -fx-stroke: -eco-destaque; -fx-opacity: 0.45; }
+.marca { -fx-stroke: -eco-destaque; }
+.laco { -fx-stroke: -eco-destaque; -fx-fill: rgba(105, 101, 219, 0.10); }
 .alca { -fx-fill: -eco-cartao; -fx-stroke: -eco-destaque; }
 
 .contorno.caligrafica { -fx-fill: -eco-texto; }

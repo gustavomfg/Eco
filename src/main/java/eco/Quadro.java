@@ -23,6 +23,8 @@ import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
@@ -57,9 +59,12 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     private final Moldura moldura = new Moldura(zoom.xProperty(), this::redimensionou);
     private final Pontas pontas = new Pontas(zoom.xProperty(), this::redimensionou, this);
     private final Rectangle realce = new Rectangle();
-    private final Pane mundo = new Pane(cartoes, formas, realce, moldura, pontas);
+    /** Dois ou mais juntos. Um só selecionado é o que tem o foco, e com um grupo o foco é do quadro. */
+    private final Selecao grupo = new Selecao(zoom.xProperty());
+    private final Pane mundo = new Pane(cartoes, formas, realce, grupo, moldura, pontas);
     private final ChangeListener<Node> foco = (o, antes, agora) -> {
         Alvo escolhida = dono(agora);
+        for (Node n = agora; n != null; n = n.getParent()) if (n == mundo) grupo.limpar();
         moldura.envolver(escolhida);
         pontas.mostrar(escolhida instanceof Seta s ? s : null);
     };
@@ -77,6 +82,10 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     private boolean arrastando;
     private Forma fazendo;
     private boolean desenhoAlterado;
+    /** O que já estava selecionado quando o laço começou, ou null se não há laço. */
+    private List<Alvo> antesDoLaco;
+    private MoverGrupo movendo;
+    private boolean alternando;
 
     /** aoApagar recebe o que dizer e como desfazer aquela exclusão. */
     Quadro(Pasta pasta, Consumer<String> avisar, BiConsumer<String, Runnable> aoApagar) {
@@ -105,9 +114,17 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         setOnMouseReleased(this::soltar);
         setOnMouseClicked(e -> {
             if (ferramenta.get() == Ferramenta.SELECIONAR && e.getTarget() == this && e.getButton() == MouseButton.PRIMARY
-                    && e.getClickCount() == 2 && e.isStillSincePress()) {
+                    && e.getClickCount() == 2 && e.isStillSincePress() && !e.isShiftDown()) {
                 criar(e.getX(), e.getY());
             }
+        });
+        // Antes dos cartões e formas: com Shift ou em grupo, o clique não é para eles.
+        mundo.addEventFilter(MouseEvent.MOUSE_PRESSED, this::pegarGrupo);
+        mundo.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::arrastarGrupo);
+        mundo.addEventFilter(MouseEvent.MOUSE_RELEASED, this::soltarGrupo);
+        mundo.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> {
+            if (alternando) e.consume();
+            alternando = false;
         });
         addEventFilter(ScrollEvent.SCROLL, this::rolar);
         setOnKeyPressed(this::tecla);
@@ -124,6 +141,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
                 case TEXTO -> Cursor.TEXT;
                 default -> Cursor.CROSSHAIR;
             });
+            grupo.limpar();
             requestFocus();
         });
     }
@@ -159,6 +177,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         getScene().getRoot().applyCss();
         getScene().getRoot().layout();
         double x = camera.getX(), y = camera.getY(), z = zoom.getX();
+        grupo.setVisible(false);
         try {
             olhar(0, 0, 1);
             var tudo = new ArrayList<Node>(cartoes());
@@ -180,6 +199,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
                     (b.getMinX() - margem) * escala, (b.getMinY() - margem) * escala, w * escala, h * escala));
             return mundo.snapshot(opcoes, null);
         } finally {
+            grupo.setVisible(true);
             olhar(x, y, z);
         }
     }
@@ -347,6 +367,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     /** Tira do quadro e devolve como pôr de volta no mesmo lugar. */
     private BooleanSupplier retirar(Forma f) {
         int lugar = formas().indexOf(f);
+        grupo.tirar(f);
         formas().remove(f);
         desenhoMudou();
         return () -> {
@@ -362,7 +383,9 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     private void desfazerCriacao(Forma f) {
         desfazer.push(() -> {
             if (f.isFocused()) requestFocus();
+            grupo.tirar(f);
             formas().remove(f);
+            sobrouUm();
             desenhoMudou();
             return true;
         });
@@ -375,6 +398,152 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
             if (n instanceof Cartao c) return cartoes().contains(c) ? c : null;
         }
         return null;
+    }
+
+    /** O que está selecionado: o grupo, ou o cartão ou desenho que tem o foco. */
+    List<Alvo> selecionados() {
+        if (!grupo.vazia()) return grupo.itens();
+        Alvo um = getScene() == null ? null : dono(getScene().getFocusOwner());
+        return um == null ? List.of() : List.of(um);
+    }
+
+    /** Um grupo que ficou com um só volta a ser uma seleção comum. */
+    private void sobrouUm() {
+        if (grupo.itens().size() == 1) escolher(grupo.itens());
+    }
+
+    private void escolher(List<Alvo> quais) {
+        if (quais.size() == 1) {
+            grupo.limpar();
+            ((Node) quais.getFirst()).requestFocus();
+        } else {
+            requestFocus();
+            grupo.marcar(quais);
+        }
+    }
+
+    /** O cartão ou desenho em que o mouse está, ou null se for uma alça ou outra coisa. */
+    private Alvo sob(MouseEvent e) {
+        Node n = (Node) e.getTarget();
+        while (n != null && n.getParent() != cartoes && n.getParent() != formas) n = n.getParent();
+        return (Alvo) n;
+    }
+
+    private void pegarGrupo(MouseEvent e) {
+        alternando = false;
+        if (movendo != null) {
+            e.consume(); // outro botão no meio do arrasto
+            return;
+        }
+        Alvo a = sob(e);
+        if (a == null || e.getButton() != MouseButton.PRIMARY) return;
+        boolean noTexto = false, noBotao = false, escrevendo = false;
+        for (Node n = (Node) e.getTarget(); n != a; n = n.getParent()) {
+            noTexto |= n instanceof TextInputControl;
+            noBotao |= n instanceof Button;
+            escrevendo |= n == getScene().getFocusOwner();
+        }
+        if (noBotao) return;
+        if (e.isShiftDown()) {
+            if (noTexto && escrevendo) return; // Shift e clique estendem a seleção do texto
+            var quais = new ArrayList<>(selecionados());
+            if (!quais.remove(a)) quais.add(a);
+            escolher(quais);
+            alternando = true;
+            e.consume();
+        } else if (grupo.tem(a) && !noTexto) {
+            movendo = new MoverGrupo(a, mundo.sceneToLocal(e.getSceneX(), e.getSceneY()), grupo.itens());
+            e.consume();
+        }
+    }
+
+    private void arrastarGrupo(MouseEvent e) {
+        if (movendo != null) movendo.levar(mundo.sceneToLocal(e.getSceneX(), e.getSceneY()));
+        if (movendo != null || alternando) e.consume();
+    }
+
+    private void soltarGrupo(MouseEvent e) {
+        if (alternando) e.consume();
+        if (movendo == null) return;
+        e.consume();
+        if (e.getButton() != MouseButton.PRIMARY) return;
+        MoverGrupo feito = movendo;
+        movendo = null;
+        if (e.isStillSincePress()) {
+            feito.voltar();
+            escolher(List.of(feito.pego)); // foi um clique: fica só ele
+            return;
+        }
+        feito.itens.forEach(this::guardar);
+        desfazer.push(() -> {
+            feito.voltar();
+            feito.itens.forEach(this::guardar);
+            return true;
+        });
+    }
+
+    /** Um arrasto do grupo inteiro, e onde cada um estava. */
+    private static final class MoverGrupo {
+        final Alvo pego;
+        final List<Alvo> itens;
+        private final Point2D de;
+        private final List<Point2D> lugares = new ArrayList<>();
+        private final HashMap<Seta, Seta.Estado> setas = new HashMap<>();
+
+        MoverGrupo(Alvo pego, Point2D de, List<Alvo> itens) {
+            this.pego = pego;
+            this.de = de;
+            this.itens = itens;
+            for (Alvo a : itens) {
+                lugares.add(new Point2D(((Node) a).getLayoutX(), ((Node) a).getLayoutY()));
+                if (a instanceof Seta s) setas.put(s, s.estado());
+            }
+        }
+
+        void levar(Point2D ate) {
+            deslocar(ate.getX() - de.getX(), ate.getY() - de.getY());
+        }
+
+        void voltar() {
+            deslocar(0, 0);
+        }
+
+        private void deslocar(double dx, double dy) {
+            for (int i = 0; i < itens.size(); i++) {
+                double x = lugares.get(i).getX() + dx, y = lugares.get(i).getY() + dy;
+                if (itens.get(i) instanceof Cartao c) c.relocate(x, y);
+                else if (itens.get(i) instanceof Forma f && !(f instanceof Seta)) f.relocar(x, y);
+            }
+            // As setas por último: uma ponta grudada fica com o alvo dela, tenha ele se movido ou não.
+            setas.forEach((s, e) -> s.voltar(new Seta.Estado(e.inicio().add(dx, dy), e.fim().add(dx, dy),
+                    e.noInicio(), e.noFim())));
+        }
+    }
+
+    /** Apaga o grupo de uma vez, e desfazer traz todos juntos. */
+    private void apagarGrupo() {
+        var voltas = new ArrayDeque<BooleanSupplier>();
+        var apagados = new ArrayList<Alvo>();
+        for (Alvo a : grupo.itens()) {
+            BooleanSupplier volta = a instanceof Cartao c ? retirar(c) : retirar((Forma) a);
+            if (volta == null) continue; // o aviso de falha já apareceu, e o cartão continua no quadro
+            voltas.push(volta);
+            apagados.add(a);
+        }
+        if (apagados.isEmpty()) return;
+        BooleanSupplier todos = () -> {
+            while (!voltas.isEmpty()) {
+                if (!voltas.peek().getAsBoolean()) return false;
+                voltas.pop();
+            }
+            escolher(apagados);
+            return true;
+        };
+        desfazer.push(todos);
+        if (grupo.vazia()) {
+            aoApagar.accept(apagados.size() == 1 ? "1 item apagado" : apagados.size() + " itens apagados",
+                    () -> desfazer(todos));
+        }
     }
 
     private void redimensionou(Alvo a, Runnable voltar) {
@@ -506,20 +675,28 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     }
 
     private void apagar(Cartao c) {
-        if (!salvar(c)) return;
+        BooleanSupplier volta = retirar(c);
+        if (volta == null) return;
+        sobrouUm();
+        desfazer.push(volta);
+        aoApagar.accept("Cartão apagado", () -> desfazer(volta));
+    }
+
+    /** Manda para a lixeira e devolve como trazer de volta, ou null se não deu certo. */
+    private BooleanSupplier retirar(Cartao c) {
+        if (!salvar(c)) return null;
         String onde;
         try {
             onde = pasta.apagar(c.nome);
         } catch (IOException e) {
             avisar.accept("Não consegui apagar o cartão");
-            return;
+            return null;
         }
         requestFocus();
+        grupo.tirar(c);
         cartoes().remove(c);
         desenhoMudou(); // uma seta grudada nele fica solta no arquivo
-        BooleanSupplier volta = () -> restaurar(onde, c);
-        desfazer.push(volta);
-        aoApagar.accept("Cartão apagado", () -> desfazer(volta));
+        return () -> restaurar(onde, c);
     }
 
     private void guardarPosicao(Cartao c) {
@@ -532,8 +709,17 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     }
 
     private void pegar(MouseEvent e) {
-        if (e.getTarget() != this || fazendo != null) return;
+        if (e.getTarget() != this || fazendo != null || antesDoLaco != null) return;
+        boolean laco = ferramenta.get() == Ferramenta.SELECIONAR && e.isShiftDown()
+                && e.getButton() == MouseButton.PRIMARY;
+        List<Alvo> antes = selecionados();
         requestFocus();
+        if (laco) {
+            antesDoLaco = antes;
+            grupo.marcar(antes);
+            grupo.comecarLaco(mundo.parentToLocal(e.getX(), e.getY()));
+            return;
+        }
         if (ferramenta.get() != Ferramenta.SELECIONAR && e.getButton() == MouseButton.PRIMARY) {
             var p = mundo.parentToLocal(e.getX(), e.getY());
             comecar(p.getX(), p.getY());
@@ -569,6 +755,13 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
             if (fazendo instanceof Traco t && p.distance(t.ultimo()) * zoom.getX() < 2) return;
             fazendo.puxar(p.getX(), p.getY());
             if (fazendo instanceof Seta s) realcar(e.isShortcutDown() ? null : achar(s, true));
+        } else if (antesDoLaco != null) {
+            grupo.puxarLaco(mundo.parentToLocal(e.getX(), e.getY()));
+            var quais = new ArrayList<>(antesDoLaco);
+            for (Pane camada : List.of(cartoes, formas)) {
+                for (Node n : camada.getChildren()) if (grupo.pegou((Alvo) n)) quais.add((Alvo) n);
+            }
+            grupo.marcar(quais);
         } else if (arrastando) {
             camera.setX(e.getX() - pegaX);
             camera.setY(e.getY() - pegaY);
@@ -576,7 +769,15 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     }
 
     private void soltar(MouseEvent e) {
+        // Arrastar o quadro mantém o grupo, para buscar mais longe; só o clique no vazio o desfaz.
+        if (arrastando && e.isStillSincePress()) grupo.limpar();
         arrastando = false;
+        if (antesDoLaco != null && e.getButton() == MouseButton.PRIMARY) {
+            antesDoLaco = null;
+            grupo.soltarLaco();
+            escolher(grupo.itens());
+            return;
+        }
         if (fazendo == null || e.getButton() != MouseButton.PRIMARY) return;
         Forma feita = fazendo;
         fazendo = null;
@@ -614,14 +815,17 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
 
     /** Só chega aqui o que o texto em edição não usou; ainda assim, digitar 0 não pode mexer no quadro. */
     private void tecla(KeyEvent e) {
-        if (e.getTarget() instanceof javafx.scene.control.TextInputControl) return;
+        if (e.getTarget() instanceof TextInputControl) return;
         if (e.getCode() == KeyCode.DIGIT0 || e.getCode() == KeyCode.NUMPAD0) {
             olhar(0, 0, 1);
         } else if (DESFAZER.match(e)) {
-            if (fazendo == null) desfazer(desfazer.peek());
+            if (fazendo == null && movendo == null && antesDoLaco == null) desfazer(desfazer.peek());
         } else if (e.getCode() == KeyCode.ESCAPE) {
             ferramenta.set(Ferramenta.SELECIONAR);
+            grupo.limpar();
             requestFocus();
+        } else if (e.getCode() == KeyCode.DELETE || e.getCode() == KeyCode.BACK_SPACE) {
+            if (!grupo.vazia() && movendo == null && antesDoLaco == null) apagarGrupo();
         } else if (!e.isShortcutDown() && !e.isAltDown()) {
             for (Ferramenta f : Ferramenta.values()) if (f.tecla == e.getCode()) ferramenta.set(f);
         }

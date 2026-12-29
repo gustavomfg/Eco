@@ -17,7 +17,11 @@ Uma etapa por vez, vista rodando antes da próxima.
    - [x] Exportar como README (textos + imagem)
    - [x] Enviar/puxar do GitHub (repo privado por padrão)
 6. [ ] IA: perguntar sobre os cartões selecionados, mostrando a fonte.
-   Provedor trocável (Gemini primeiro); chave fora do repo
+   Provedor trocável (Gemini gratuito primeiro); chave no cofre do sistema.
+   Só vai o que estiver selecionado, e o painel mostra tudo antes de enviar
+   - [x] Selecionar vários cartões e desenhos
+   - [ ] Perguntar ao Gemini, com fontes clicáveis e conferidas no cartão
+   - [ ] Guardar a resposta como cartão, com setas para as fontes
 7. [ ] Depois: compartilhar no Discord
 
 ## Depois das etapas principais

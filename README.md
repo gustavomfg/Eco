@@ -30,6 +30,7 @@ Precisa de Java 27.
 | Retângulo e seta | `R` ou `A`, e arrastar |
 | Espessura e ponta | barra que aparece ao desenhar ou com um desenho selecionado |
 | Redimensionar um cartão ou desenho | clicar nele e puxar um canto ou lado; `Shift` no canto mantém a proporção |
+| Selecionar vários | `Shift` + clique em cada um, ou `Shift` + arrastar no vazio; depois dá para mover ou apagar juntos |
 | Mudar uma seta | clicar nela e arrastar a bolinha de uma ponta; `Shift` trava o ângulo |
 | Ligar com uma seta | soltar a ponta em cima de um cartão ou desenho: ela gruda e acompanha; `Ctrl` não deixa grudar |
 | Texto solto | `T` e clicar; `Esc` ou clicar fora termina, dois cliques editam |
