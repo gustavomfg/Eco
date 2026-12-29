@@ -5,6 +5,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.UnaryOperator;
 
 import javax.imageio.ImageIO;
 
@@ -47,7 +50,14 @@ public class Main extends Application {
     private final PauseTransition sumir = new PauseTransition(Duration.seconds(6));
 
     private Stage janela;
-    private Path onde;
+    private Pasta pasta;
+    private final Estante estante = new Estante();
+    private final MenuButton menu = new MenuButton("☰");
+    /** Os quadros que estão no começo do menu, e qual deles está marcado. */
+    private List<Path> listados = List.of();
+    private Path marcado;
+    private MenuItem renomear;
+    private PedirNome pergunta;
     private Runnable aoDesfazer;
     Quadro quadro;
 
@@ -69,7 +79,7 @@ public class Main extends Application {
         });
         sumir.setOnFinished(e -> aviso.setVisible(false));
 
-        var menu = menu();
+        montarMenu();
         StackPane.setAlignment(menu, Pos.TOP_LEFT);
         StackPane.setMargin(menu, new Insets(14));
 
@@ -107,10 +117,10 @@ public class Main extends Application {
                 avisar("Não encontrei o último quadro: " + ultimo, false);
             }
         }
-        mostrar(Path.of(System.getProperty("user.home"), "Eco", "meu-quadro"));
+        mostrar(estante.raiz.resolve("meu-quadro"));
     }
 
-    private MenuButton menu() {
+    private void montarMenu() {
         var tema = new Menu("Tema", null);
         var temas = new ToggleGroup();
         boolean escuro = preferencias.ler("tema", "claro").equals("escuro");
@@ -124,14 +134,102 @@ public class Main extends Application {
             fundo.getItems().add(opcao(t.rotulo, fundos, t == tipoDoFundo(), () -> setFundo(t)));
         }
 
-        var menu = new MenuButton("☰", null,
-                item("Abrir…", "Shortcut+O", this::escolherQuadro),
+        renomear = item("Renomear quadro…", "F2", this::perguntarRenomear);
+        menu.getItems().setAll(
+                new SeparatorMenuItem(),
+                item("Novo quadro…", "Shortcut+N", this::perguntarNovo), renomear,
+                new SeparatorMenuItem(),
+                item("Abrir outra pasta…", "Shortcut+O", this::escolherQuadro),
                 item("Salvar", "Shortcut+S", this::salvar),
                 item("Exportar imagem…", "Shortcut+Shift+E", this::escolherImagem),
                 new SeparatorMenuItem(), tema, fundo);
         menu.getStyleClass().add("botao-menu");
         menu.setFocusTraversable(false);
-        return menu;
+        menu.setOnShowing(e -> listarQuadros()); // as pastas podem ter mudado por fora
+    }
+
+    /** Refaz a lista de quadros no começo do menu, com o aberto marcado. */
+    private void listarQuadros() {
+        Path aberto = pasta.raiz();
+        var quadros = new ArrayList<>(estante.quadros());
+        if (!quadros.contains(aberto)) quadros.addFirst(aberto); // aberto de outro lugar
+        if (quadros.equals(listados) && aberto.equals(marcado)) return;
+        var grupo = new ToggleGroup();
+        var itens = new ArrayList<MenuItem>();
+        for (Path q : quadros) {
+            var i = opcao(nome(q), grupo, q.equals(aberto), () -> {
+                if (!q.equals(pasta.raiz())) abrir(q);
+            });
+            i.setMnemonicParsing(false); // um _ no nome não é atalho
+            itens.add(i);
+        }
+        menu.getItems().remove(0, listados.size());
+        menu.getItems().addAll(0, itens);
+        listados = quadros;
+        marcado = aberto;
+        renomear.setDisable(!estante.tem(aberto)); // fora de ~/Eco a pasta pode ser de outra coisa
+    }
+
+    private static String nome(Path quadro) {
+        return quadro.getFileName() == null ? quadro.toString() : quadro.getFileName().toString();
+    }
+
+    private void perguntarNovo() {
+        perguntar("Novo quadro", "Criar", "", this::criar);
+    }
+
+    private void perguntarRenomear() {
+        if (estante.tem(pasta.raiz())) perguntar("Renomear quadro", "Renomear", nome(pasta.raiz()), this::renomear);
+    }
+
+    private void perguntar(String titulo, String acao, String nome, UnaryOperator<String> confirmar) {
+        fecharPergunta();
+        quadro.requestFocus(); // termina um texto em edição
+        pergunta = new PedirNome(titulo, acao, nome, confirmar, this::fecharPergunta);
+        raiz.getChildren().add(pergunta);
+        pergunta.focar();
+    }
+
+    private void fecharPergunta() {
+        if (pergunta == null) return;
+        raiz.getChildren().remove(pergunta);
+        pergunta = null;
+        quadro.requestFocus();
+    }
+
+    /** Cria o quadro e já o abre. Devolve o problema, ou null. */
+    String criar(String nome) {
+        String problema = estante.problema(nome);
+        if (problema != null) return problema;
+        if (!quadro.salvar()) return "Não consegui salvar o quadro atual";
+        try {
+            Files.createDirectories(estante.raiz);
+            Files.createDirectory(estante.raiz.resolve(nome));
+        } catch (IOException | IllegalArgumentException e) {
+            return "Não consegui criar o quadro";
+        }
+        abrir(estante.raiz.resolve(nome));
+        return null;
+    }
+
+    /** Muda o nome do quadro aberto. Devolve o problema, ou null. */
+    String renomear(String nome) {
+        if (nome.equals(nome(pasta.raiz()))) return null;
+        String problema = estante.problema(nome);
+        if (problema != null) return problema;
+        try {
+            pasta.renomear(nome);
+        } catch (IOException | IllegalArgumentException e) {
+            return "Não consegui renomear o quadro";
+        }
+        preferencias.guardar("quadro", pasta.raiz().toString());
+        intitular();
+        return null;
+    }
+
+    private void intitular() {
+        janela.setTitle("Eco — " + nome(pasta.raiz()));
+        listarQuadros();
     }
 
     private HBox ferramentas() {
@@ -183,7 +281,7 @@ public class Main extends Application {
 
     /** As cores vão na cena, e não na raiz, para os menus (que são janelas à parte) também recebê-las. */
     private void aplicarTema(boolean escuro) {
-        var folhas = new java.util.ArrayList<String>();
+        var folhas = new ArrayList<String>();
         folhas.add(Main.class.getResource("eco.css").toExternalForm());
         if (escuro) folhas.add(Main.class.getResource("escuro.css").toExternalForm());
         janela.getScene().getStylesheets().setAll(folhas);
@@ -205,27 +303,28 @@ public class Main extends Application {
     private void escolherQuadro() {
         var escolha = new DirectoryChooser();
         escolha.setTitle("Abrir a pasta de um quadro");
-        if (Files.isDirectory(onde.getParent())) escolha.setInitialDirectory(onde.getParent().toFile());
-        File pasta = escolha.showDialog(janela);
-        if (pasta != null) abrir(pasta.toPath());
+        Path acima = pasta.raiz().getParent();
+        if (acima != null && Files.isDirectory(acima)) escolha.setInitialDirectory(acima.toFile());
+        File escolhida = escolha.showDialog(janela);
+        if (escolhida != null) abrir(escolhida.toPath());
     }
 
-    void abrir(Path pasta) {
+    void abrir(Path outra) {
         quadro.requestFocus(); // termina um texto em edição
         if (!quadro.salvar()) return; // o aviso de falha já apareceu
         try {
-            mostrar(pasta);
-            preferencias.guardar("quadro", onde.toString());
+            mostrar(outra);
+            preferencias.guardar("quadro", pasta.raiz().toString());
             quadro.requestFocus();
         } catch (IOException | IllegalArgumentException e) {
-            avisar("Não consegui abrir " + pasta, false);
+            avisar("Não consegui abrir " + outra, false);
         }
     }
 
     /** Troca o quadro na tela. Se a pasta não abrir, o atual continua. */
-    private void mostrar(Path pasta) throws IOException {
-        Path inteiro = pasta.toAbsolutePath().normalize();
-        var novo = new Quadro(new Pasta(inteiro), t -> avisar(t, false), (texto, voltar) -> {
+    private void mostrar(Path caminho) throws IOException {
+        var nova = new Pasta(caminho.toAbsolutePath().normalize());
+        var novo = new Quadro(nova, t -> avisar(t, false), (texto, voltar) -> {
             aoDesfazer = voltar;
             avisar(texto, true);
         });
@@ -239,8 +338,8 @@ public class Main extends Application {
         marcar(novo.ferramenta.get());
         quadro = novo;
         barraPincel.usar(novo);
-        onde = inteiro;
-        janela.setTitle("Eco — " + inteiro.getFileName());
+        pasta = nova;
+        intitular();
     }
 
     private void escolherImagem() {
@@ -251,7 +350,7 @@ public class Main extends Application {
         }
         var escolha = new FileChooser();
         escolha.setTitle("Exportar imagem");
-        escolha.setInitialFileName(onde.getFileName() + ".png");
+        escolha.setInitialFileName(nome(pasta.raiz()) + ".png");
         escolha.getExtensionFilters().add(new FileChooser.ExtensionFilter("Imagem PNG", "*.png"));
         File arquivo = escolha.showSaveDialog(janela);
         if (arquivo == null) return;

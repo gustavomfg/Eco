@@ -1,7 +1,6 @@
 package eco;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -267,7 +266,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     }
 
     /** O mesmo cartão volta ao quadro, então as setas que estavam grudadas nele continuam valendo. */
-    private boolean restaurar(Path naLixeira, Cartao c) {
+    private boolean restaurar(String naLixeira, Cartao c) {
         try {
             c.nome = pasta.restaurar(naLixeira, c.nome);
         } catch (IOException e) {
@@ -500,7 +499,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
 
     private void apagar(Cartao c) {
         if (!salvar(c)) return;
-        Path onde;
+        String onde;
         try {
             onde = pasta.apagar(c.nome);
         } catch (IOException e) {

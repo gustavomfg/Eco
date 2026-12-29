@@ -35,6 +35,8 @@ Precisa de Java 27.
 | Texto solto | `T` e clicar; `Esc` ou clicar fora termina, dois cliques editam |
 | Mover ou apagar um desenho | na seleção: arrastar pela linha, ou clicar e `Delete` |
 | Desfazer | `Ctrl+Z` fora do texto (desenhar, mover, redimensionar, apagar) |
+| Trocar de quadro | menu `☰`: a lista de quadros fica no começo |
+| Criar ou renomear um quadro | menu, ou `Ctrl+N` e `F2` |
 | Abrir outra pasta como quadro | menu `☰`, ou `Ctrl+O` |
 | Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |
 | Exportar imagem (PNG) | menu, ou `Ctrl+Shift+E` |
@@ -42,7 +44,8 @@ Precisa de Java 27.
 
 ## Onde fica
 
-Em `~/Eco/meu-quadro`, ou na pasta que você abrir, salvo sozinho: um `.md` por cartão e as posições e tamanhos em
+Cada pasta dentro de `~/Eco` é um quadro, e renomear o quadro renomeia a pasta. Dá para abrir uma de outro lugar também.
+Tudo é salvo sozinho: um `.md` por cartão e as posições e tamanhos em
 `posicoes.properties`. Os desenhos ficam em `desenho.svg`. Os cartões que você apaga vão para a pasta `lixeira`, ali dentro.
 
 O último quadro, o tema e o fundo ficam em `~/.config/eco/eco.properties`.

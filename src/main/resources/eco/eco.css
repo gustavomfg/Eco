@@ -147,3 +147,35 @@
 .barra-pincel .toggle-button > .ponta-redonda { -fx-stroke-width: 2.2; -fx-stroke-line-cap: round; }
 .barra-pincel .toggle-button > .ponta-caligrafica { -fx-fill: -eco-texto; -fx-stroke-width: 0.5; }
 .barra-pincel .toggle-button > .ponta-marca-texto { -fx-stroke: #f0c000; -fx-stroke-width: 9; -fx-opacity: 0.7; }
+
+.veu { -fx-background-color: rgba(0, 0, 0, 0.25); }
+.painel {
+    -fx-background-color: -eco-borda, -eco-cartao;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 12, 11;
+    -fx-padding: 20;
+    -fx-spacing: 12;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 24, 0, 0, 6);
+}
+.painel .label { -fx-text-fill: -eco-texto; }
+.painel .titulo { -fx-font-size: 16px; -fx-font-weight: bold; }
+.painel .erro { -fx-text-fill: -eco-apagar; }
+.painel .text-field {
+    -fx-background-color: -eco-borda, -eco-cartao;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 7, 6;
+    -fx-text-fill: -eco-texto;
+    -fx-prompt-text-fill: -eco-suave;
+    -fx-highlight-fill: -eco-destaque;
+    -fx-padding: 8 10 8 10;
+}
+.painel .text-field:focused { -fx-background-color: -eco-destaque, -eco-cartao; }
+.painel .botoes { -fx-alignment: center-right; -fx-spacing: 8; }
+.painel .button {
+    -fx-background-color: -eco-barra;
+    -fx-background-radius: 7;
+    -fx-text-fill: -eco-texto;
+    -fx-padding: 7 14 7 14;
+    -fx-cursor: hand;
+}
+.painel .button.principal { -fx-background-color: #6965db; -fx-text-fill: white; }

@@ -12,7 +12,7 @@ Uma etapa por vez, vista rodando antes da próxima.
    - [x] Mover as pontas da seta
    - [x] Seta que gruda em cartões e formas e acompanha quando eles se movem
    - [x] Redimensionar cartões
-4. [ ] Vários quadros
+4. [x] Vários quadros
 5. [ ] Exportar como README (textos + imagem) e enviar/puxar do GitHub
    (repo privado por padrão)
 6. [ ] IA: perguntar sobre os cartões selecionados, mostrando a fonte.

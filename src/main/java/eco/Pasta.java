@@ -16,21 +16,34 @@ final class Pasta {
 
     private static final String DESENHO = "desenho.svg";
 
-    private final Path raiz;
-    private final Path lixeira;
-    private final Path arquivoPosicoes;
+    private Path raiz, lixeira, arquivoPosicoes;
     private final Properties posicoes = new Properties();
 
     Pasta(Path raiz) throws IOException {
-        this.raiz = raiz;
-        this.lixeira = raiz.resolve("lixeira");
-        this.arquivoPosicoes = raiz.resolve("posicoes.properties");
+        apontar(raiz);
         Files.createDirectories(raiz);
         if (Files.exists(arquivoPosicoes)) {
             try (var leitor = Files.newBufferedReader(arquivoPosicoes)) {
                 posicoes.load(leitor);
             }
         }
+    }
+
+    private void apontar(Path nova) {
+        raiz = nova;
+        lixeira = nova.resolve("lixeira");
+        arquivoPosicoes = nova.resolve("posicoes.properties");
+    }
+
+    Path raiz() {
+        return raiz;
+    }
+
+    /** Muda o nome da pasta no disco. O quadro aberto continua o mesmo, com o que há para desfazer. */
+    void renomear(String nome) throws IOException {
+        Path nova = raiz.resolveSibling(nome);
+        Files.move(raiz, nova);
+        apontar(nova);
     }
 
     List<String> cartoes() throws IOException {
@@ -96,8 +109,8 @@ final class Pasta {
         return "cartao-" + n + ".md";
     }
 
-    /** Move o cartão para a lixeira e devolve onde ele ficou. */
-    Path apagar(String nome) throws IOException {
+    /** Move o cartão para a lixeira e devolve o nome que ele ganhou lá. */
+    String apagar(String nome) throws IOException {
         Files.createDirectories(lixeira);
         String base = nome.substring(0, nome.length() - ".md".length()) + " " + LocalDateTime.now().format(HORA);
         Path destino = lixeira.resolve(base + ".md");
@@ -105,13 +118,13 @@ final class Pasta {
         Files.move(raiz.resolve(nome), destino);
         posicoes.remove(nome);
         gravarPosicoes();
-        return destino;
+        return destino.getFileName().toString();
     }
 
     /** Traz um cartão de volta da lixeira. Devolve o nome, que muda se o antigo já foi reusado. */
-    String restaurar(Path naLixeira, String nome) throws IOException {
+    String restaurar(String naLixeira, String nome) throws IOException {
         String livre = Files.exists(raiz.resolve(nome)) ? nomeLivre() : nome;
-        Files.move(naLixeira, raiz.resolve(livre));
+        Files.move(lixeira.resolve(naLixeira), raiz.resolve(livre));
         return livre;
     }
 
