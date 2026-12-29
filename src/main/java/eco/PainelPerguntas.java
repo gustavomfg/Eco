@@ -196,6 +196,7 @@ final class PainelPerguntas extends VBox {
     private void oferecerDeNovo(String recado) {
         dizer(recado);
         var deNovo = new Button("Tentar de novo");
+        deNovo.getStyleClass().add("principal");
         deNovo.setFocusTraversable(false);
         deNovo.setOnAction(e -> perguntar());
         resposta.getChildren().add(deNovo);
