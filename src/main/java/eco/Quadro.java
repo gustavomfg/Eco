@@ -328,6 +328,10 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
                         Math.max(b.getMaxX(), c.getMaxX()) - x0, Math.max(b.getMaxY(), c.getMaxY()) - y0);
             }
             double margem = 40, w = b.getWidth() + 2 * margem, h = b.getHeight() + 2 * margem;
+            // A imagem é vista reduzida, com uns 900 pontos de largura num README: a borda precisa aguentar.
+            double borda = Math.clamp(w / 900, 1.5, 8);
+            for (Node n : cartoes()) ((Cartao) n).paraFoto(borda);
+            mundo.applyCss();
             // Quadros enormes saem menores, para a imagem caber na memória.
             double escala = Math.min(2, 8000 / Math.max(w, h));
             var opcoes = new SnapshotParameters();
@@ -337,6 +341,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
                     (b.getMinX() - margem) * escala, (b.getMinY() - margem) * escala, w * escala, h * escala));
             return mundo.snapshot(opcoes, null);
         } finally {
+            for (Node n : cartoes()) ((Cartao) n).paraFoto(0);
             grupo.setVisible(true);
             olhar(x, y, z);
         }

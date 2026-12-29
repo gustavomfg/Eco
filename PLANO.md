@@ -34,4 +34,4 @@ Uma etapa por vez, vista rodando antes da próxima.
 
 ## Lapidação
 
-- [ ] Cartões saem muito claros na imagem exportada
+- [x] Cartões saem muito claros na imagem exportada

@@ -6,6 +6,8 @@
     -eco-texto: #1b1b1f;
     -eco-suave: #8b8b98;
     -eco-destaque: #6965db;
+    -eco-foto-borda: #9a9aa8;
+    -eco-foto-barra: #e3e3ec;
     -eco-marcado: #e0dfff;
     -eco-apagar-fundo: #ffe3e3;
     -eco-apagar: #c92a2a;
@@ -25,6 +27,10 @@
 }
 .cartao:focus-within { -fx-background-color: -eco-destaque, -eco-cartao; }
 .cartao:focused { -fx-background-insets: 0, 2; -fx-background-radius: 10, 8; }
+
+.cartao.foto { -fx-background-color: -eco-foto-borda, -eco-cartao; -fx-effect: null; }
+.cartao.foto .barra { -fx-background-color: -eco-foto-barra; }
+.cartao.foto .fechar { -fx-opacity: 0; }
 
 .barra {
     -fx-background-color: -eco-barra;

@@ -123,6 +123,15 @@ final class Cartao extends VBox implements Alvo {
         return "cartao:" + nome;
     }
 
+    /** Na imagem exportada, uma borda desta espessura, por fora, para o cartão não sumir no fundo. Com 0, volta ao normal. */
+    void paraFoto(double borda) {
+        getStyleClass().remove("foto");
+        setStyle(null);
+        if (borda == 0) return;
+        getStyleClass().add("foto");
+        setStyle("-fx-background-insets: " + -borda + ", 0; -fx-background-radius: " + (10 + borda) + ", 10;");
+    }
+
     /** O texto tem mais linhas do que cabem, então o scroll é dele quando está em edição. */
     boolean querScroll() {
         if (!texto.isFocused()) return false;
