@@ -62,11 +62,16 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     /** Dois ou mais juntos. Um só selecionado é o que tem o foco, e com um grupo o foco é do quadro. */
     private final Selecao grupo = new Selecao(zoom.xProperty());
     private final Pane mundo = new Pane(cartoes, formas, realce, grupo, moldura, pontas);
+    /** Avisa quando a seleção muda, ou o texto de algo selecionado. */
+    Runnable aoSelecionar = () -> {};
     private final ChangeListener<Node> foco = (o, antes, agora) -> {
         Alvo escolhida = dono(agora);
         for (Node n = agora; n != null; n = n.getParent()) if (n == mundo) grupo.limpar();
         moldura.envolver(escolhida);
         pontas.mostrar(escolhida instanceof Seta s ? s : null);
+        // Escrevendo a pergunta, o cartão perde o foco, mas continua escolhido.
+        if (agora != null && !dentro(agora) && grupo.vazia() && dono(antes) != null) grupo.marcar(List.of(dono(antes)));
+        aoSelecionar.run();
     };
     final ObjectProperty<Ferramenta> ferramenta = new SimpleObjectProperty<>(Ferramenta.SELECIONAR);
     final BooleanBinding vazio = Bindings.isEmpty(cartoes.getChildren()).and(Bindings.isEmpty(formas.getChildren()));
@@ -143,6 +148,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
             });
             grupo.limpar();
             requestFocus();
+            aoSelecionar.run();
         });
     }
 
@@ -157,6 +163,35 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     void setFundo(Fundo.Tipo tipo) {
         fundo.tipo = tipo;
         desenharFundo();
+    }
+
+    /** Os textos selecionados, na ordem em que se lê. Só isto pode ir para a IA. */
+    List<Consulta.Fonte> textosSelecionados() {
+        var textos = new ArrayList<Consulta.Fonte>();
+        for (Alvo a : selecionados()) {
+            String t = a instanceof Cartao c ? c.texto.getText() : a instanceof Texto x ? x.conteudo() : "";
+            if (!t.isBlank()) textos.add(new Consulta.Fonte(a, t));
+        }
+        return Leiame.emOrdem(textos, f -> f.alvo().caixa());
+    }
+
+    /**
+     * Leva a câmera até a fonte e marca o trecho nela, sem mexer na seleção. O lado direito, com esta largura,
+     * está coberto. Devolve false se a fonte foi apagada.
+     */
+    boolean mostrarFonte(Consulta.Citacao c, double coberto) {
+        Alvo a = c.fonte().alvo();
+        if (a.getParent() == null) return false;
+        double z = zoom.getX() < 0.6 ? 1 : zoom.getX();
+        Bounds b = a.caixa();
+        olhar((getWidth() - coberto) / 2 - b.getCenterX() * z, getHeight() / 2 - b.getCenterY() * z, z);
+        realcar(new Ancora(a, 0.5, 0.5));
+        if (a instanceof Cartao cartao) {
+            var onde = Consulta.achar(cartao.texto.getText(), c.trecho());
+            if (onde == null) cartao.texto.deselect(); // o texto mudou depois da resposta
+            else cartao.texto.selectRange(onde.start(), onde.end());
+        }
+        return true;
     }
 
     private void desenharFundo() {
@@ -178,6 +213,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         getScene().getRoot().layout();
         double x = camera.getX(), y = camera.getY(), z = zoom.getX();
         grupo.setVisible(false);
+        realcar(null);
         try {
             olhar(0, 0, 1);
             var tudo = new ArrayList<Node>(cartoes());
@@ -410,6 +446,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     /** Um grupo que ficou com um só volta a ser uma seleção comum. */
     private void sobrouUm() {
         if (grupo.itens().size() == 1) escolher(grupo.itens());
+        else aoSelecionar.run();
     }
 
     private void escolher(List<Alvo> quais) {
@@ -420,6 +457,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
             requestFocus();
             grupo.marcar(quais);
         }
+        aoSelecionar.run();
     }
 
     /** O cartão ou desenho em que o mouse está, ou null se for uma alça ou outra coisa. */
@@ -431,6 +469,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
 
     private void pegarGrupo(MouseEvent e) {
         alternando = false;
+        realcar(null);
         if (movendo != null) {
             e.consume(); // outro botão no meio do arrasto
             return;
@@ -540,10 +579,16 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
             return true;
         };
         desfazer.push(todos);
+        aoSelecionar.run();
         if (grupo.vazia()) {
             aoApagar.accept(apagados.size() == 1 ? "1 item apagado" : apagados.size() + " itens apagados",
                     () -> desfazer(todos));
         }
+    }
+
+    private boolean dentro(Node n) {
+        while (n != null && n != this) n = n.getParent();
+        return n == this;
     }
 
     private void redimensionou(Alvo a, Runnable voltar) {
@@ -624,6 +669,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     @Override
     public void digitou(Texto t) {
         desenhoMudou();
+        aoSelecionar.run();
     }
 
     @Override
@@ -668,6 +714,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         c.texto.textProperty().addListener((o, antes, depois) -> {
             c.alterado = true;
             salvarLogo.playFromStart();
+            aoSelecionar.run();
         });
         c.boundsInParentProperty().addListener((o, antes, depois) -> acompanhar(c));
         cartoes().add(c);
@@ -710,6 +757,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
 
     private void pegar(MouseEvent e) {
         if (e.getTarget() != this || fazendo != null || antesDoLaco != null) return;
+        realcar(null);
         boolean laco = ferramenta.get() == Ferramenta.SELECIONAR && e.isShiftDown()
                 && e.getButton() == MouseButton.PRIMARY;
         List<Alvo> antes = selecionados();
@@ -770,7 +818,10 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
 
     private void soltar(MouseEvent e) {
         // Arrastar o quadro mantém o grupo, para buscar mais longe; só o clique no vazio o desfaz.
-        if (arrastando && e.isStillSincePress()) grupo.limpar();
+        if (arrastando && e.isStillSincePress()) {
+            grupo.limpar();
+            aoSelecionar.run();
+        }
         arrastando = false;
         if (antesDoLaco != null && e.getButton() == MouseButton.PRIMARY) {
             antesDoLaco = null;
@@ -824,6 +875,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
             ferramenta.set(Ferramenta.SELECIONAR);
             grupo.limpar();
             requestFocus();
+            aoSelecionar.run();
         } else if (e.getCode() == KeyCode.DELETE || e.getCode() == KeyCode.BACK_SPACE) {
             if (!grupo.vazia() && movendo == null && antesDoLaco == null) apagarGrupo();
         } else if (!e.isShortcutDown() && !e.isAltDown()) {

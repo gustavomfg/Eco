@@ -26,6 +26,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
@@ -66,6 +67,8 @@ public class Main extends Application {
     private Path marcado;
     private MenuItem renomear;
     private Pergunta pergunta;
+    private PainelPerguntas perguntas;
+    private final Button abrirPerguntas = new Button("Perguntar");
     /** Cobre a janela enquanto o git trabalha: nada pode mudar o quadro no meio. */
     private StackPane espera;
     private Runnable aoDesfazer;
@@ -96,7 +99,18 @@ public class Main extends Application {
         StackPane.setAlignment(barraPincel, Pos.TOP_CENTER);
         StackPane.setMargin(barraPincel, new Insets(62, 14, 14, 14));
 
-        raiz.getChildren().addAll(dica, menu, ferramentas(), barraPincel, aviso);
+        abrirPerguntas.getStyleClass().addAll("botao-menu", "botao-perguntar");
+        abrirPerguntas.setFocusTraversable(false);
+        abrirPerguntas.setOnAction(e -> abrirPerguntas());
+        StackPane.setAlignment(abrirPerguntas, Pos.TOP_RIGHT);
+        StackPane.setMargin(abrirPerguntas, new Insets(14));
+        perguntas = new PainelPerguntas(provedor(), this::mostrarFonte, this::pedirChave, this::fecharPerguntas,
+                () -> quadro.requestFocus());
+        perguntas.setVisible(false);
+        StackPane.setAlignment(perguntas, Pos.TOP_RIGHT);
+        StackPane.setMargin(perguntas, new Insets(14));
+
+        raiz.getChildren().addAll(dica, menu, ferramentas(), barraPincel, abrirPerguntas, perguntas, aviso);
         janela.setScene(new Scene(raiz, 1200, 800));
         barraPincel.acompanhar(janela.getScene());
         // Durante a espera, nem os atalhos do menu valem.
@@ -157,6 +171,8 @@ public class Main extends Application {
                 item("Salvar", "Shortcut+S", this::salvar),
                 item("Exportar imagem…", "Shortcut+Shift+E", this::escolherImagem),
                 item("Exportar README", "Shortcut+Shift+R", this::exportarLeiame),
+                new SeparatorMenuItem(),
+                item("Perguntar à IA…", "Shortcut+K", this::abrirPerguntas),
                 new SeparatorMenuItem(),
                 item("Enviar para o GitHub…", null, this::enviar),
                 item("Puxar do GitHub", null, this::puxar),
@@ -372,6 +388,8 @@ public class Main extends Application {
         marcar(novo.ferramenta.get());
         quadro = novo;
         barraPincel.usar(novo);
+        perguntas.esquecer();
+        novo.aoSelecionar = this::listarSelecionados;
         pasta = nova;
         intitular();
     }
@@ -429,8 +447,60 @@ public class Main extends Application {
         }
     }
 
+    /** O serviço de IA escolhido nas preferências. Por enquanto há um só. */
+    Provedor provedor() {
+        return new Gemini(Gemini.ENDERECO, preferencias.ler("gemini.modelo", Gemini.MODELO));
+    }
+
+    private void abrirPerguntas() {
+        if (pergunta != null) return;
+        perguntas.setVisible(true);
+        abrirPerguntas.setVisible(false);
+        perguntas.focar(); // o que estava selecionado continua
+        listarSelecionados();
+    }
+
+    private void fecharPerguntas() {
+        perguntas.cancelar();
+        perguntas.setVisible(false);
+        abrirPerguntas.setVisible(true);
+        quadro.requestFocus();
+    }
+
+    private void listarSelecionados() {
+        if (!perguntas.isVisible()) return;
+        var textos = quadro.textosSelecionados();
+        perguntas.mostrar(textos, quadro.selecionados().size() - textos.size());
+    }
+
+    private void mostrarFonte(Consulta.Citacao c) {
+        if (!quadro.mostrarFonte(c, PainelPerguntas.LARGURA)) avisar("Esta fonte foi apagada do quadro", false);
+    }
+
+    /** O motivo é null quando a pessoa pediu para trocar, e vazio quando ainda não há chave. */
+    private void pedirChave(String motivo) {
+        Provedor p = provedor();
+        String texto = (motivo == null || motivo.isEmpty() ? "" : motivo + "\n\n") + p.sobreAChave();
+        fecharPergunta();
+        pergunta = new Pergunta("Chave do " + p.nome(), paragrafo(texto), "Cole a chave", "", "Guardar", chave -> {
+            if (chave.isEmpty()) return "Cole a chave";
+            if (!chave.matches("[!-~]{20,500}")) return "Isso não parece uma chave: confira se copiou inteira";
+            fecharPergunta();
+            esperar("Guardando a chave…", () -> {
+                Cofre.guardar(p, chave);
+                return p;
+            }, feito -> {
+                perguntas.dizer("Chave guardada. Agora é só enviar a pergunta.");
+                perguntas.focar();
+            }, erro -> recado("Não guardei a chave", erro));
+            return null;
+        }, this::fecharPergunta, new PasswordField());
+        raiz.getChildren().add(pergunta);
+        pergunta.focar();
+    }
+
     private interface Demorado<T> {
-        T fazer() throws GitHub.Falha;
+        T fazer() throws Falha;
     }
 
     /** Faz algo demorado fora da tela, com a janela coberta, e depois segue na tela. */
@@ -450,7 +520,7 @@ public class Main extends Application {
             try {
                 T feito = trabalho.fazer();
                 fim = () -> depois.accept(feito);
-            } catch (GitHub.Falha e) {
+            } catch (Falha e) {
                 fim = () -> seFalhar.accept(e.getMessage());
             } catch (RuntimeException e) {
                 e.printStackTrace();
@@ -582,7 +652,7 @@ public class Main extends Application {
         Path separada = estante.livre(nome(pasta.raiz()) + " (do GitHub)");
         esperar("Puxando do GitHub…", () -> {
             github.conferirPasta();
-            if (github.endereco() == null) throw new GitHub.Falha("Este quadro ainda não está no GitHub. Envie primeiro.");
+            if (github.endereco() == null) throw new Falha("Este quadro ainda não está no GitHub. Envie primeiro.");
             return github.puxar(GitHub.conta(), separada);
         }, feito -> {
             switch (feito) {

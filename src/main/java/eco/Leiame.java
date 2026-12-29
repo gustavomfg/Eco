@@ -3,6 +3,7 @@ package eco;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import javafx.geometry.Bounds;
@@ -29,7 +30,7 @@ final class Leiame {
         s.append("# ").append(titulo).append("\n\n![Imagem do quadro ").append(titulo).append("](")
                 .append(IMAGEM).append(")\n");
         boolean depoisDeCartao = false;
-        for (Trecho t : emOrdem(trechos)) {
+        for (Trecho t : emOrdem(trechos, Trecho::onde)) {
             if (t.texto.isBlank()) continue;
             if (depoisDeCartao) s.append("\n---\n");
             s.append('\n').append(ajustar(t.texto)).append('\n');
@@ -39,20 +40,21 @@ final class Leiame {
     }
 
     /** De cima para baixo; o que está lado a lado, da esquerda para a direita. */
-    private static List<Trecho> emOrdem(List<Trecho> trechos) {
-        var porAltura = new ArrayList<>(trechos);
-        porAltura.sort(Comparator.comparingDouble(t -> t.onde.getMinY()));
-        var ordem = new ArrayList<Trecho>();
-        var fila = new ArrayList<Trecho>();
-        for (Trecho t : porAltura) {
-            if (!fila.isEmpty() && t.onde.getMinY() >= fila.getFirst().onde.getCenterY()) {
-                fila.sort(Comparator.comparingDouble(f -> f.onde.getMinX()));
+    static <T> List<T> emOrdem(List<T> itens, Function<T, Bounds> onde) {
+        var porAltura = new ArrayList<>(itens);
+        porAltura.sort(Comparator.comparingDouble(t -> onde.apply(t).getMinY()));
+        Comparator<T> porLado = Comparator.comparingDouble(t -> onde.apply(t).getMinX());
+        var ordem = new ArrayList<T>();
+        var fila = new ArrayList<T>();
+        for (T t : porAltura) {
+            if (!fila.isEmpty() && onde.apply(t).getMinY() >= onde.apply(fila.getFirst()).getCenterY()) {
+                fila.sort(porLado);
                 ordem.addAll(fila);
                 fila.clear();
             }
             fila.add(t);
         }
-        fila.sort(Comparator.comparingDouble(f -> f.onde.getMinX()));
+        fila.sort(porLado);
         ordem.addAll(fila);
         return ordem;
     }

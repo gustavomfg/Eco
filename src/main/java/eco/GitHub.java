@@ -1,17 +1,16 @@
 package eco;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
+
+import eco.Programa.Saida;
 
 /**
  * Um quadro no GitHub, usando os programas git e gh. O login é do gh: quem entrega a senha ao git é ele, e o
@@ -19,21 +18,8 @@ import java.util.concurrent.TimeUnit;
  */
 final class GitHub {
 
-    /** Um problema já explicado para quem usa. */
-    static final class Falha extends Exception {
-        Falha(String mensagem) {
-            super(mensagem);
-        }
-    }
-
     /** Quem está logado no gh. */
     record Conta(String id, String login) {}
-
-    private record Saida(int codigo, String texto, String erro) {
-        boolean certo() {
-            return codigo == 0;
-        }
-    }
 
     private static final String IGNORAR = ".gitignore", NOVO = "refs/remotes/origin/main";
     private static final String MARCA = "# Feito pelo Eco";
@@ -76,13 +62,13 @@ final class GitHub {
             throw new Falha("Falta o programa gh, o oficial do GitHub.\n\n"
                     + "Instale por cli.github.com, depois rode no terminal:\ngh auth login");
         }
-        String[] partes = s.texto.strip().split(" ");
+        String[] partes = s.texto().strip().split(" ");
         if (s.certo() && partes.length == 2) return new Conta(partes[0], partes[1]);
         // O gh sai com 4 quando não há login, e responde 401 quando ele venceu.
-        if (s.codigo == 4) {
+        if (s.codigo() == 4) {
             throw new Falha("O gh está instalado, mas sem login.\n\nRode no terminal e tente de novo:\ngh auth login");
         }
-        if (s.erro.contains("401")) {
+        if (s.erro().contains("401")) {
             throw new Falha("O login do gh venceu.\n\nRode no terminal e tente de novo:\ngh auth login");
         }
         throw new Falha("Não consegui falar com o GitHub. Confira a internet e tente de novo.");
@@ -110,7 +96,7 @@ final class GitHub {
     /** O endereço do repositório, ou null se ainda não foi criado. */
     String endereco() throws Falha {
         if (!Files.exists(pasta.resolve(".git"))) return null;
-        String url = git("config", "--get", "remote.origin.url").texto.strip();
+        String url = git("config", "--get", "remote.origin.url").texto().strip();
         return url.isEmpty() ? null : url.replaceFirst("\\.git$", "");
     }
 
@@ -128,7 +114,7 @@ final class GitHub {
         Saida s = rodarOuFalhar(pasta, List.of("gh", "repo", "create", inteiro, "--private",
                 "--source", pasta.toString(), "--remote", "origin"));
         if (!s.certo()) {
-            if (s.erro.toLowerCase().contains("already exists")) {
+            if (s.erro().toLowerCase().contains("already exists")) {
                 throw new Falha("Já existe um repositório " + nome + " na sua conta. Escolha outro nome");
             }
             throw new Falha("Não consegui criar o repositório. Confira a internet e tente de novo.");
@@ -144,7 +130,7 @@ final class GitHub {
         Saida s = rodarOuFalhar(pasta, List.of("gh", "repo", "view", url.replaceFirst("^https://github\\.com/", ""),
                 "--json", "visibility", "--jq", ".visibility"));
         exigir(s, "Não consegui conferir se o repositório é privado, então não enviei nada.");
-        if (!s.texto.strip().equals("PRIVATE")) {
+        if (!s.texto().strip().equals("PRIVATE")) {
             throw new Falha("O repositório não está privado, então não enviei nada:\n" + url);
         }
     }
@@ -157,13 +143,13 @@ final class GitHub {
         escreverRegras();
         gravar(conta);
         if (aprovados != null) {
-            var vao = new TreeSet<>(List.of(git("ls-tree", "-r", "-z", "--name-only", "HEAD").texto.split("\0")));
+            var vao = new TreeSet<>(List.of(git("ls-tree", "-r", "-z", "--name-only", "HEAD").texto().split("\0")));
             if (!vao.equals(new TreeSet<>(aprovados))) {
                 throw new Falha("Os arquivos da pasta mudaram depois da lista que você viu, então não enviei nada. "
                         + "Tente de novo.");
             }
         }
-        if (enviado() && git("rev-parse", "HEAD").texto.equals(git("rev-parse", NOVO).texto)) return false;
+        if (enviado() && git("rev-parse", "HEAD").texto().equals(git("rev-parse", NOVO).texto())) return false;
         if (!git("push", "-q", "-u", "origin", "main").certo()) {
             if (git("fetch", "-q", "origin").certo() && enviado()
                     && !git("merge-base", "--is-ancestor", NOVO, "HEAD").certo()) {
@@ -186,7 +172,7 @@ final class GitHub {
         if (!enviado()) throw new Falha("O repositório deste quadro ainda está vazio. Envie o quadro primeiro.");
         if (git("merge-base", "--is-ancestor", NOVO, "HEAD").certo()) return Puxado.NADA;
 
-        boolean mudouAqui = !git("status", "--porcelain").texto.isBlank();
+        boolean mudouAqui = !git("status", "--porcelain").texto().isBlank();
         if (!mudouAqui && git("merge-base", "--is-ancestor", "HEAD", NOVO).certo()) {
             exigir(git("merge", "-q", "--ff-only", NOVO), "Não consegui atualizar a pasta do quadro.");
             return Puxado.ATUALIZADO;
@@ -206,7 +192,7 @@ final class GitHub {
             Files.delete(indice); // o git quer criá-lo
             try {
                 Files.createDirectories(destino);
-                var extra = List.of("GIT_INDEX_FILE", indice.toString());
+                var extra = Map.of("GIT_INDEX_FILE", indice.toString());
                 exigir(rodar(pasta, comando("read-tree", NOVO), extra), problema);
                 exigir(rodar(pasta, comando("checkout-index", "-a", "--prefix=" + destino + "/"), extra), problema);
             } finally {
@@ -244,7 +230,7 @@ final class GitHub {
 
     private static void exigir(Saida s, String problema) throws Falha {
         if (s.certo()) return;
-        System.err.println(problema + " " + s.erro.strip());
+        System.err.println(problema + " " + s.erro().strip());
         throw new Falha(problema);
     }
 
@@ -272,43 +258,13 @@ final class GitHub {
     }
 
     private static Saida rodar(Path onde, List<String> comando) throws IOException {
-        return rodar(onde, comando, List.of());
+        return rodar(onde, comando, Map.of());
     }
 
-    private static Saida rodar(Path onde, List<String> comando, List<String> extra) throws IOException {
-        var preparo = new ProcessBuilder(comando);
-        if (onde != null) preparo.directory(onde.toFile());
-        var ambiente = preparo.environment();
-        ambiente.keySet().removeAll(List.of("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"));
-        ambiente.put("LC_ALL", "C.UTF-8");
-        ambiente.put("GH_HOST", "github.com");
+    private static Saida rodar(Path onde, List<String> comando, Map<String, String> extra) throws IOException {
         // Sem terminal, qualquer pergunta deixaria o Eco esperando para sempre.
-        ambiente.put("GIT_TERMINAL_PROMPT", "0");
-        ambiente.put("GH_PROMPT_DISABLED", "1");
-        for (int i = 0; i < extra.size(); i += 2) ambiente.put(extra.get(i), extra.get(i + 1));
-
-        Process p = preparo.start();
-        p.getOutputStream().close();
-        var texto = CompletableFuture.supplyAsync(() -> tudo(p.getInputStream()));
-        var erro = CompletableFuture.supplyAsync(() -> tudo(p.getErrorStream()));
-        try {
-            if (!p.waitFor(3, TimeUnit.MINUTES)) {
-                p.descendants().forEach(ProcessHandle::destroy);
-                p.destroy();
-                return new Saida(-1, "", "demorou demais");
-            }
-            return new Saida(p.exitValue(), texto.join(), erro.join());
-        } catch (InterruptedException e) {
-            p.destroy();
-            throw new IOException(e);
-        }
-    }
-
-    private static String tudo(InputStream s) {
-        try (s) {
-            return new String(s.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        var ambiente = new HashMap<>(Map.of("GH_HOST", "github.com", "GIT_TERMINAL_PROMPT", "0", "GH_PROMPT_DISABLED", "1"));
+        ambiente.putAll(extra);
+        return Programa.rodar(onde, comando, ambiente, "");
     }
 }

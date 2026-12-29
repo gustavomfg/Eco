@@ -16,7 +16,7 @@ import javafx.scene.layout.VBox;
 /** Um painel por cima da janela, com um campo ou só para confirmar. Enter confirma, Esc desiste. */
 final class Pergunta extends StackPane {
 
-    private final TextField campo = new TextField();
+    private final TextField campo;
     private final Label erro = new Label();
     private final boolean temCampo;
     private final UnaryOperator<String> confirmar;
@@ -28,6 +28,13 @@ final class Pergunta extends StackPane {
      */
     Pergunta(String titulo, Node meio, String dica, String valor, String acao, UnaryOperator<String> confirmar,
             Runnable fechar) {
+        this(titulo, meio, dica, valor, acao, confirmar, fechar, new TextField());
+    }
+
+    /** O campo pode ser um de senha, que não mostra o que se escreve. */
+    Pergunta(String titulo, Node meio, String dica, String valor, String acao, UnaryOperator<String> confirmar,
+            Runnable fechar, TextField campo) {
+        this.campo = campo;
         this.confirmar = confirmar;
         this.fechar = fechar;
         getStyleClass().add("veu");

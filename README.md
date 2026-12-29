@@ -42,8 +42,21 @@ Precisa de Java 27.
 | Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |
 | Exportar imagem (PNG) | menu, ou `Ctrl+Shift+E` |
 | Exportar como README | menu, ou `Ctrl+Shift+R`: cria `README.md` e `quadro.png` na pasta do quadro |
+| Perguntar à IA | selecionar os textos e `Ctrl+K`; veja abaixo |
 | Enviar e puxar do GitHub | menu; veja abaixo |
 | Tema e fundo | menu |
+
+## Perguntar à IA
+
+O painel mostra por inteiro os textos selecionados, dos cartões e soltos: só eles e a pergunta são enviados. Cada
+parte da resposta traz o trecho de onde saiu, conferido pelo Eco no cartão; clicar nele leva até lá. O que não tem
+trecho verdadeiro aparece como "sem fonte".
+
+- Usa o Gemini, com uma chave gratuita de [aistudio.google.com](https://aistudio.google.com/apikey). No uso gratuito,
+  o Google pode usar os textos enviados, e pessoas podem ler: nada pessoal ou de trabalho.
+- A chave fica no cofre de senhas do sistema, pelo programa `secret-tool` (pacote libsecret). Sem ele, vale a variável
+  `GEMINI_API_KEY`.
+- O modelo pode ser trocado em `gemini.modelo`, no `eco.properties`.
 
 ## GitHub
 

@@ -20,7 +20,7 @@ Uma etapa por vez, vista rodando antes da próxima.
    Provedor trocável (Gemini gratuito primeiro); chave no cofre do sistema.
    Só vai o que estiver selecionado, e o painel mostra tudo antes de enviar
    - [x] Selecionar vários cartões e desenhos
-   - [ ] Perguntar ao Gemini, com fontes clicáveis e conferidas no cartão
+   - [x] Perguntar ao Gemini, com fontes clicáveis e conferidas no cartão
    - [ ] Guardar a resposta como cartão, com setas para as fontes
 7. [ ] Depois: compartilhar no Discord
 
