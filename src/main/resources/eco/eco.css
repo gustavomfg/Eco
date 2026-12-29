@@ -201,3 +201,4 @@
 }
 .perguntas .text-area:focused { -fx-background-color: -eco-destaque, -eco-cartao; }
 .perguntas .text-area .scroll-pane, .perguntas .text-area .viewport, .perguntas .text-area .content { -fx-background-color: transparent; }
+.perguntas .guardar { -fx-background-color: -eco-borda, -eco-cartao; -fx-background-insets: 0, 1; -fx-background-radius: 7, 6; }

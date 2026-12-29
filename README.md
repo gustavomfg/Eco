@@ -50,7 +50,7 @@ Precisa de Java 27.
 
 O painel mostra por inteiro os textos selecionados, dos cartões e soltos: só eles e a pergunta são enviados. Cada
 parte da resposta traz o trecho de onde saiu, conferido pelo Eco no cartão; clicar nele leva até lá. O que não tem
-trecho verdadeiro aparece como "sem fonte".
+trecho verdadeiro aparece como "sem fonte". "Guardar como cartão" põe a resposta no quadro, com uma seta para cada fonte.
 
 - Usa o Gemini, com uma chave gratuita de [aistudio.google.com](https://aistudio.google.com/apikey). No uso gratuito,
   o Google pode usar os textos enviados, e pessoas podem ler: nada pessoal ou de trabalho.

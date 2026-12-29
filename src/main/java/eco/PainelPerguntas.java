@@ -22,9 +22,14 @@ final class PainelPerguntas extends VBox {
 
     static final double LARGURA = 380;
 
+    interface AoGuardar {
+        void guardar(String pergunta, Consulta.Resposta resposta, List<Consulta.Fonte> enviadas);
+    }
+
     private final Provedor provedor;
     private final Consumer<Consulta.Citacao> aoClicarNaFonte;
     private final Consumer<String> pedirChave;
+    private final AoGuardar aoGuardar;
 
     private final Label quantos = new Label();
     private final VBox lista = new VBox(8);
@@ -39,10 +44,11 @@ final class PainelPerguntas extends VBox {
 
     /** pedirChave recebe por que ela é necessária. */
     PainelPerguntas(Provedor provedor, Consumer<Consulta.Citacao> aoClicarNaFonte, Consumer<String> pedirChave,
-            Runnable aoFechar, Runnable aoSair) {
+            AoGuardar aoGuardar, Runnable aoFechar, Runnable aoSair) {
         this.provedor = provedor;
         this.aoClicarNaFonte = aoClicarNaFonte;
         this.pedirChave = pedirChave;
+        this.aoGuardar = aoGuardar;
         getStyleClass().addAll("painel", "perguntas");
         setPrefWidth(LARGURA);
         setMaxWidth(LARGURA);
@@ -161,7 +167,7 @@ final class PainelPerguntas extends VBox {
                 String chave = Cofre.ler(provedor);
                 if (chave == null) throw new Provedor.ChaveRecusada("");
                 var r = Consulta.perguntar(provedor, chave, pergunta, enviadas);
-                fim = () -> responder(pergunta, r);
+                fim = () -> responder(pergunta, r, enviadas);
             } catch (Provedor.ChaveRecusada e) {
                 fim = () -> {
                     dizer(e.getMessage().isEmpty() ? "Falta a chave do " + provedor.nome() + "." : e.getMessage());
@@ -202,7 +208,7 @@ final class PainelPerguntas extends VBox {
         resposta.getChildren().add(deNovo);
     }
 
-    private void responder(String pergunta, Consulta.Resposta r) {
+    private void responder(String pergunta, Consulta.Resposta r, List<Consulta.Fonte> enviadas) {
         resposta.getChildren().setAll(texto(pergunta, "pergunta"));
         if (!r.encontrou()) {
             resposta.getChildren().add(texto("A resposta não está nos textos enviados.", "miudo"));
@@ -223,6 +229,13 @@ final class PainelPerguntas extends VBox {
             }
             if (parte.citacoes().isEmpty() && r.encontrou()) bloco.getChildren().add(texto("sem fonte", "sem-fonte"));
             resposta.getChildren().add(bloco);
+        }
+        if (r.encontrou()) {
+            var guardar = new Button("Guardar como cartão");
+            guardar.getStyleClass().add("guardar");
+            guardar.setFocusTraversable(false);
+            guardar.setOnAction(e -> aoGuardar.guardar(pergunta, r, enviadas));
+            resposta.getChildren().add(guardar);
         }
         rolagemResposta.setVvalue(0);
         campo.clear();

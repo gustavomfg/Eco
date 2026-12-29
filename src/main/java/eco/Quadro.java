@@ -35,6 +35,8 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import javafx.util.Duration;
@@ -163,6 +165,106 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     void setFundo(Fundo.Tipo tipo) {
         fundo.tipo = tipo;
         desenharFundo();
+    }
+
+    /**
+     * Põe uma resposta no quadro como cartão, perto de onde ela saiu, com uma seta para cada fonte. A seleção não
+     * muda. Devolve o cartão, ou null se não deu para criar.
+     */
+    Cartao guardarResposta(String texto, List<Alvo> citados, List<Alvo> enviados, double coberto) {
+        var fontes = citados.stream().filter(a -> a.getParent() != null).toList();
+        var perto = fontes.isEmpty() ? enviados.stream().filter(a -> a.getParent() != null).toList() : fontes;
+        double largura = 340, altura = Math.clamp(alturaDoTexto(texto, largura - 40) + 60, Cartao.ALTURA, 560);
+        Point2D meio = mundo.parentToLocal((getWidth() - coberto) / 2, getHeight() / 2);
+        Bounds em = perto.isEmpty() ? new BoundingBox(meio.getX() - largura / 2, meio.getY() - altura / 2, largura, altura)
+                : aoLado(em(perto), largura, altura);
+
+        String nome = pasta.nomeLivre();
+        try {
+            pasta.escrever(nome, texto);
+        } catch (IOException e) {
+            avisar.accept("Não consegui criar o cartão");
+            return null;
+        }
+        Cartao c = adicionar(nome, texto, em.getMinX(), em.getMinY());
+        c.tamanho(largura, altura);
+        guardarPosicao(c);
+        var setas = new ArrayList<Seta>();
+        for (Alvo a : fontes) {
+            Point2D daqui = centro(c.caixa()), ate = centro(a.caixa());
+            var s = new Seta(daqui.getX(), daqui.getY());
+            incluir(s);
+            s.voltar(new Seta.Estado(daqui, ate, Ancora.em(c, daqui), Ancora.em(a, ate)));
+            setas.add(s);
+        }
+        desenhoMudou();
+        BooleanSupplier volta = () -> {
+            if (c.getParent() != null && retirar(c) == null) return false;
+            for (Seta s : setas) {
+                grupo.tirar(s);
+                formas().remove(s);
+            }
+            sobrouUm();
+            return true;
+        };
+        desfazer.push(volta);
+        aoApagar.accept("Resposta guardada como cartão", () -> desfazer(volta));
+        var ver = new ArrayList<>(perto);
+        ver.add(c);
+        enquadrar(ver, coberto);
+        realcar(Ancora.em(c, centro(c.caixa())));
+        return c;
+    }
+
+    private static double alturaDoTexto(String texto, double largura) {
+        var t = new Text(texto);
+        t.setFont(Font.font(14));
+        t.setWrappingWidth(largura);
+        return t.getLayoutBounds().getHeight() * 1.1; // a letra do cartão pode ser um pouco maior
+    }
+
+    private static Point2D centro(Bounds b) {
+        return new Point2D(b.getCenterX(), b.getCenterY());
+    }
+
+    private static Bounds em(List<Alvo> itens) {
+        Bounds b = itens.getFirst().caixa();
+        double x0 = b.getMinX(), y0 = b.getMinY(), x1 = b.getMaxX(), y1 = b.getMaxY();
+        for (Alvo a : itens) {
+            x0 = Math.min(x0, a.caixa().getMinX());
+            y0 = Math.min(y0, a.caixa().getMinY());
+            x1 = Math.max(x1, a.caixa().getMaxX());
+            y1 = Math.max(y1, a.caixa().getMaxY());
+        }
+        return new BoundingBox(x0, y0, x1 - x0, y1 - y0);
+    }
+
+    /** Um lugar livre à direita disto: anda até não cobrir nenhum cartão ou desenho. */
+    private Bounds aoLado(Bounds disto, double largura, double altura) {
+        double x = disto.getMaxX() + 90, y = disto.getCenterY() - altura / 2;
+        boolean livre;
+        do {
+            livre = true;
+            var folgado = new BoundingBox(x - 20, y - 20, largura + 40, altura + 40);
+            for (Pane camada : List.of(cartoes, formas)) {
+                for (Node n : camada.getChildren()) {
+                    Bounds b = ((Alvo) n).caixa();
+                    if (n instanceof Seta || !b.intersects(folgado)) continue;
+                    x = b.getMaxX() + 40;
+                    livre = false;
+                }
+            }
+        } while (!livre);
+        return new BoundingBox(x, y, largura, altura);
+    }
+
+    /** Leva a câmera para que tudo isto apareça, afastando se preciso. O lado direito, com esta largura, está coberto. */
+    void enquadrar(List<Alvo> itens, double coberto) {
+        Bounds b = em(itens);
+        double w = getWidth() - coberto, h = getHeight();
+        double cabe = Math.min((w - 80) / b.getWidth(), (h - 160) / b.getHeight());
+        double z = Math.clamp(Math.min(Math.max(zoom.getX(), 0.6), cabe), ZOOM_MIN, ZOOM_MAX);
+        olhar(w / 2 - b.getCenterX() * z, h / 2 - b.getCenterY() * z, z);
     }
 
     /** Os textos selecionados, na ordem em que se lê. Só isto pode ir para a IA. */

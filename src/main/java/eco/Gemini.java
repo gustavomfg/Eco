@@ -36,6 +36,11 @@ final class Gemini implements Provedor {
     }
 
     @Override
+    public String modelo() {
+        return modelo;
+    }
+
+    @Override
     public String variavel() {
         return "GEMINI_API_KEY";
     }

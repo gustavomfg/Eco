@@ -68,6 +68,9 @@ public class Main extends Application {
     private MenuItem renomear;
     private Pergunta pergunta;
     private PainelPerguntas perguntas;
+    /** A última resposta guardada e o cartão dela, para não guardar duas vezes. */
+    private Consulta.Resposta guardada;
+    private Cartao cartaoGuardado;
     private final Button abrirPerguntas = new Button("Perguntar");
     /** Cobre a janela enquanto o git trabalha: nada pode mudar o quadro no meio. */
     private StackPane espera;
@@ -104,7 +107,8 @@ public class Main extends Application {
         abrirPerguntas.setOnAction(e -> abrirPerguntas());
         StackPane.setAlignment(abrirPerguntas, Pos.TOP_RIGHT);
         StackPane.setMargin(abrirPerguntas, new Insets(14));
-        perguntas = new PainelPerguntas(provedor(), this::mostrarFonte, this::pedirChave, this::fecharPerguntas,
+        perguntas = new PainelPerguntas(provedor(), this::mostrarFonte, this::pedirChave,
+                this::guardarResposta, this::fecharPerguntas,
                 () -> quadro.requestFocus());
         perguntas.setVisible(false);
         StackPane.setAlignment(perguntas, Pos.TOP_RIGHT);
@@ -475,6 +479,19 @@ public class Main extends Application {
 
     private void mostrarFonte(Consulta.Citacao c) {
         if (!quadro.mostrarFonte(c, PainelPerguntas.LARGURA)) avisar("Esta fonte foi apagada do quadro", false);
+    }
+
+    private void guardarResposta(String texto, Consulta.Resposta r, List<Consulta.Fonte> enviadas) {
+        if (r == guardada && cartaoGuardado.getParent() != null) {
+            quadro.enquadrar(List.of(cartaoGuardado), PainelPerguntas.LARGURA);
+            avisar("Esta resposta já está no quadro", false);
+            return;
+        }
+        Cartao c = quadro.guardarResposta(r.comoCartao(texto, provedor().modelo()), r.citados(),
+                enviadas.stream().map(Consulta.Fonte::alvo).toList(), PainelPerguntas.LARGURA);
+        if (c == null) return; // o aviso de falha já apareceu
+        guardada = r;
+        cartaoGuardado = c;
     }
 
     /** O motivo é null quando a pessoa pediu para trocar, e vazio quando ainda não há chave. */

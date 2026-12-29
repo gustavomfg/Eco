@@ -24,6 +24,8 @@ interface Provedor {
 
     String nome();
 
+    String modelo();
+
     /** A variável de ambiente que serve no lugar do cofre. */
     String variavel();
 

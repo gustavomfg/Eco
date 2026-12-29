@@ -24,7 +24,20 @@ final class Consulta {
     /** Sem citações, é algo que a IA disse sem mostrar de onde tirou. */
     record Parte(String texto, List<Citacao> citacoes) {}
 
-    record Resposta(boolean encontrou, List<Parte> partes) {}
+    record Resposta(boolean encontrou, List<Parte> partes) {
+
+        /** O que foi citado, sem repetir. */
+        List<Alvo> citados() {
+            return partes.stream().flatMap(p -> p.citacoes.stream()).map(c -> c.fonte.alvo).distinct().toList();
+        }
+
+        /** A resposta como o texto de um cartão, que deixa claro que veio de uma IA e o que ficou sem fonte. */
+        String comoCartao(String pergunta, String modelo) {
+            var s = new StringBuilder("# ").append(pergunta.strip().replaceAll("\\s+", " ")).append("\n\n");
+            for (Parte p : partes) s.append(p.texto).append(p.citacoes.isEmpty() ? " (sem fonte)" : "").append("\n\n");
+            return s.append("Resposta de IA: ").append(modelo).toString();
+        }
+    }
 
     private static final String INSTRUCOES = """
             Você responde a perguntas sobre as anotações de uma pessoa, usando somente as fontes recebidas.
