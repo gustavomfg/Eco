@@ -10,7 +10,6 @@ import javax.imageio.ImageIO;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
-import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -21,12 +20,15 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
@@ -40,10 +42,12 @@ public class Main extends Application {
     private final Label mensagem = new Label();
     private final Button desfazer = new Button("Desfazer");
     private final HBox aviso = new HBox(mensagem, desfazer);
+    private final ToggleGroup ferramentas = new ToggleGroup();
     private final PauseTransition sumir = new PauseTransition(Duration.seconds(6));
 
     private Stage janela;
     private Path onde;
+    private Runnable aoDesfazer;
     Quadro quadro;
 
     @Override
@@ -60,7 +64,7 @@ public class Main extends Application {
         desfazer.setFocusTraversable(false);
         desfazer.setOnAction(e -> {
             aviso.setVisible(false);
-            quadro.desfazerApagar();
+            aoDesfazer.run();
         });
         sumir.setOnFinished(e -> aviso.setVisible(false));
 
@@ -68,7 +72,7 @@ public class Main extends Application {
         StackPane.setAlignment(menu, Pos.TOP_LEFT);
         StackPane.setMargin(menu, new Insets(14));
 
-        raiz.getChildren().addAll(dica, menu, aviso);
+        raiz.getChildren().addAll(dica, menu, ferramentas(), aviso);
         janela.setScene(new Scene(raiz, 1200, 800));
         aplicarTema(preferencias.ler("tema", "claro").equals("escuro"));
         abrirPrimeiro();
@@ -123,6 +127,33 @@ public class Main extends Application {
         menu.getStyleClass().add("botao-menu");
         menu.setFocusTraversable(false);
         return menu;
+    }
+
+    private HBox ferramentas() {
+        var barra = new HBox();
+        barra.getStyleClass().add("ferramentas");
+        barra.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        StackPane.setAlignment(barra, Pos.TOP_CENTER);
+        StackPane.setMargin(barra, new Insets(14));
+        for (Ferramenta f : Ferramenta.values()) {
+            var icone = new SVGPath();
+            icone.setContent(f.icone);
+            var botao = new ToggleButton(null, icone);
+            botao.setTooltip(new Tooltip(f.nome + " (" + f.tecla.getName() + ")"));
+            botao.setFocusTraversable(false);
+            botao.setToggleGroup(ferramentas);
+            botao.setUserData(f);
+            botao.setOnAction(e -> {
+                botao.setSelected(true); // clicar de novo não desliga
+                quadro.ferramenta.set(f);
+            });
+            barra.getChildren().add(botao);
+        }
+        return barra;
+    }
+
+    private void marcar(Ferramenta f) {
+        for (var b : ferramentas.getToggles()) if (b.getUserData() == f) b.setSelected(true);
     }
 
     private static MenuItem item(String texto, String atalho, Runnable acao) {
@@ -188,20 +219,25 @@ public class Main extends Application {
     /** Troca o quadro na tela. Se a pasta não abrir, o atual continua. */
     private void mostrar(Path pasta) throws IOException {
         Path inteiro = pasta.toAbsolutePath().normalize();
-        var novo = new Quadro(new Pasta(inteiro), t -> avisar(t, false), () -> avisar("Cartão apagado", true));
+        var novo = new Quadro(new Pasta(inteiro), t -> avisar(t, false), (texto, voltar) -> {
+            aoDesfazer = voltar;
+            avisar(texto, true);
+        });
         if (quadro != null) aviso.setVisible(false); // o "Desfazer" era do quadro anterior
         novo.carregar();
         novo.setFundo(tipoDoFundo());
         raiz.getChildren().remove(quadro);
         raiz.getChildren().addFirst(novo);
-        dica.visibleProperty().bind(Bindings.isEmpty(novo.cartoes()));
+        dica.visibleProperty().bind(novo.vazio);
+        novo.ferramenta.addListener((o, antes, agora) -> marcar(agora));
+        marcar(novo.ferramenta.get());
         quadro = novo;
         onde = inteiro;
         janela.setTitle("Eco — " + inteiro.getFileName());
     }
 
     private void escolherImagem() {
-        if (quadro.cartoes().isEmpty()) {
+        if (quadro.vazio.get()) {
             avisar("O quadro está vazio", false);
             return;
         }

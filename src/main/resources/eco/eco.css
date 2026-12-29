@@ -6,6 +6,7 @@
     -eco-texto: #1b1b1f;
     -eco-suave: #8b8b98;
     -eco-destaque: #6965db;
+    -eco-marcado: #e0dfff;
     -eco-apagar-fundo: #ffe3e3;
     -eco-apagar: #c92a2a;
     -fx-font-family: "Adwaita Sans", "Inter", "Noto Sans", sans-serif;
@@ -93,3 +94,30 @@
 .context-menu .radio-menu-item:checked > .left-container > .radio { -fx-background-color: -eco-destaque; }
 .context-menu .menu > .right-container > .arrow { -fx-background-color: -eco-suave; }
 .context-menu .separator .line { -fx-border-color: -eco-borda transparent transparent transparent; }
+
+.traco { -fx-stroke: -eco-texto; }
+.desenho:focused .traco { -fx-stroke: -eco-destaque; }
+
+.ferramentas {
+    -fx-background-color: -eco-borda, -eco-cartao;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 9, 8;
+    -fx-padding: 4;
+    -fx-spacing: 3;
+}
+.ferramentas .toggle-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-min-width: 34;
+    -fx-min-height: 32;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.ferramentas .toggle-button:hover { -fx-background-color: -eco-barra; }
+.ferramentas .toggle-button:selected { -fx-background-color: -eco-marcado; }
+.ferramentas .toggle-button > SVGPath {
+    -fx-fill: transparent;
+    -fx-stroke: -eco-texto;
+    -fx-stroke-width: 1.3;
+    -fx-stroke-line-join: round;
+}

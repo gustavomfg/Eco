@@ -9,10 +9,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Properties;
 
-/** A pasta de um quadro no disco: um .md por cartão, posicoes.properties e a lixeira. */
+/** A pasta de um quadro no disco: um .md por cartão, posicoes.properties, desenho.svg e a lixeira. */
 final class Pasta {
 
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss");
+
+    private static final String DESENHO = "desenho.svg";
 
     private final Path raiz;
     private final Path lixeira;
@@ -43,6 +45,22 @@ final class Pasta {
 
     String ler(String nome) throws IOException {
         return Files.readString(raiz.resolve(nome));
+    }
+
+    /** Os traços do lápis, ou "" se ainda não há desenho. */
+    String lerDesenho() throws IOException {
+        Path arquivo = raiz.resolve(DESENHO);
+        return Files.exists(arquivo) ? Files.readString(arquivo) : "";
+    }
+
+    void escreverDesenho(String svg) throws IOException {
+        escrever(DESENHO, svg);
+    }
+
+    /** Tira um desenho ilegível do caminho, para o próximo salvamento não passar por cima dele. */
+    void separarDesenho() throws IOException {
+        Files.move(raiz.resolve(DESENHO),
+                raiz.resolve("desenho ilegível " + LocalDateTime.now().format(HORA) + ".svg"));
     }
 
     void escrever(String nome, String texto) throws IOException {

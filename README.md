@@ -25,7 +25,10 @@ Precisa de Java 27.
 | Mover cartão | arrastar pela barra |
 | Sair do texto | `Esc` |
 | Apagar cartão | `×` na barra, ou `Delete` com o cartão selecionado |
-| Desfazer o apagar | `Ctrl+Z` fora do texto |
+| Lápis | `P`, e arrastar; risca também por cima dos cartões |
+| Voltar à seleção | `V` ou `Esc` |
+| Mover ou apagar um traço | na seleção: arrastar, ou clicar e `Delete` |
+| Desfazer | `Ctrl+Z` fora do texto (traços e cartões apagados) |
 | Abrir outra pasta como quadro | menu `☰`, ou `Ctrl+O` |
 | Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |
 | Exportar imagem (PNG) | menu, ou `Ctrl+Shift+E` |
@@ -34,7 +37,7 @@ Precisa de Java 27.
 ## Onde fica
 
 Em `~/Eco/meu-quadro`, ou na pasta que você abrir, salvo sozinho: um `.md` por cartão e as posições em
-`posicoes.properties`. O que você apaga vai para a pasta `lixeira`, ali dentro.
+`posicoes.properties`. Os traços do lápis ficam em `desenho.svg`. Os cartões que você apaga vão para a pasta `lixeira`, ali dentro.
 
 O último quadro, o tema e o fundo ficam em `~/.config/eco/eco.properties`.
 
