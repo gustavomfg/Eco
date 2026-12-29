@@ -14,7 +14,7 @@ import com.google.gson.JsonParser;
 /** O Gemini, do Google, pela Interactions API. */
 final class Gemini implements Provedor {
 
-    static final String MODELO = "gemini-3.8-flash";
+    static final String MODELO = "gemini-3.5-flash-lite";
     static final URI ENDERECO = URI.create("https://generativelanguage.googleapis.com/v1beta/interactions");
 
     private final URI endereco;
@@ -137,7 +137,8 @@ final class Gemini implements Provedor {
             case 404 -> new Falha("O modelo " + modelo + " não existe mais. Troque gemini.modelo em ~/.config/eco/eco.properties.");
             case 429 -> new Falha(codigo.equals("quota_exceeded") ? "O limite gratuito de hoje acabou. Tente amanhã."
                     : "Muitas perguntas seguidas. Espere um minuto e tente de novo.");
-            case 500, 503, 504 -> new Falha("O Gemini está sobrecarregado. Tente daqui a pouco.");
+            case 503 -> new Sobrecarregado("O " + modelo + " está sobrecarregado agora (erro 503).");
+            case 500, 504 -> new Sobrecarregado("O Gemini teve um problema passageiro (erro " + http + ").");
             default -> new Falha("O Gemini recusou a pergunta (erro " + http + " " + codigo + ").");
         };
     }

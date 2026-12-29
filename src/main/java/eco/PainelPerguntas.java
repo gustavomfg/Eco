@@ -167,6 +167,8 @@ final class PainelPerguntas extends VBox {
                     dizer(e.getMessage().isEmpty() ? "Falta a chave do " + provedor.nome() + "." : e.getMessage());
                     pedirChave.accept(e.getMessage());
                 };
+            } catch (Provedor.Sobrecarregado e) {
+                fim = () -> oferecerDeNovo(e.getMessage());
             } catch (Falha e) {
                 fim = () -> dizer(e.getMessage());
             } catch (InterruptedException e) {
@@ -188,6 +190,15 @@ final class PainelPerguntas extends VBox {
 
     void dizer(String recado) {
         resposta.getChildren().setAll(texto(recado, "miudo"));
+    }
+
+    /** Só tenta de novo se a pessoa pedir, com o mesmo modelo. A pergunta continua escrita no campo. */
+    private void oferecerDeNovo(String recado) {
+        dizer(recado);
+        var deNovo = new Button("Tentar de novo");
+        deNovo.setFocusTraversable(false);
+        deNovo.setOnAction(e -> perguntar());
+        resposta.getChildren().add(deNovo);
     }
 
     private void responder(String pergunta, Consulta.Resposta r) {

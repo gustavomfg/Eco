@@ -12,6 +12,13 @@ interface Provedor {
         }
     }
 
+    /** O serviço não deu conta agora, mas a mesma pergunta pode dar certo daqui a pouco. */
+    final class Sobrecarregado extends Falha {
+        Sobrecarregado(String mensagem) {
+            super(mensagem);
+        }
+    }
+
     /** O nome no cofre e nas preferências. */
     String id();
 

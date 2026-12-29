@@ -56,7 +56,8 @@ trecho verdadeiro aparece como "sem fonte".
   o Google pode usar os textos enviados, e pessoas podem ler: nada pessoal ou de trabalho.
 - A chave fica no cofre de senhas do sistema, pelo programa `secret-tool` (pacote libsecret). Sem ele, vale a variável
   `GEMINI_API_KEY`.
-- O modelo pode ser trocado em `gemini.modelo`, no `eco.properties`.
+- O modelo é o `gemini-3.5-flash-lite`. Para usar outro, feche o Eco e ponha, por exemplo,
+  `gemini.modelo=gemini-3.8-flash` em `~/.config/eco/eco.properties`.
 
 ## GitHub
 
