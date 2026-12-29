@@ -28,6 +28,7 @@ Precisa de Java 27.
 | Lápis | `P`, e arrastar; risca também por cima dos cartões |
 | Voltar à seleção | `V` ou `Esc` |
 | Retângulo e seta | `R` ou `A`, e arrastar |
+| Espessura e ponta | barra que aparece ao desenhar ou com um desenho selecionado |
 | Texto solto | `T` e clicar; `Esc` ou clicar fora termina, dois cliques editam |
 | Mover ou apagar um desenho | na seleção: arrastar pela linha, ou clicar e `Delete` |
 | Desfazer | `Ctrl+Z` fora do texto (desenhos e cartões apagados) |

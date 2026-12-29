@@ -41,8 +41,9 @@ final class Retangulo extends Forma {
 
     @Override
     String svg() {
-        return String.format(Locale.ROOT, "<rect x=\"%.2f\" y=\"%.2f\" width=\"%.2f\" height=\"%.2f\" rx=\"%.0f\"/>",
-                linha.getX() + getLayoutX(), linha.getY() + getLayoutY(), linha.getWidth(), linha.getHeight(), CANTO);
+        return String.format(Locale.ROOT, "<rect x=\"%.2f\" y=\"%.2f\" width=\"%.2f\" height=\"%.2f\" rx=\"%.0f\" stroke-width=\"%s\"/>",
+                linha.getX() + getLayoutX(), linha.getY() + getLayoutY(), linha.getWidth(), linha.getHeight(), CANTO,
+                pincel.get().grossura());
     }
 
     @Override

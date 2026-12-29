@@ -1,5 +1,7 @@
 package eco;
 
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Point2D;
 import javafx.scene.Group;
 import javafx.scene.input.KeyCode;
@@ -12,8 +14,6 @@ import javafx.scene.shape.StrokeLineJoin;
 
 /** Algo desenhado no quadro. Com a ferramenta de seleção, dá para clicar, mover e apagar. */
 abstract class Forma extends Group {
-
-    static final double GROSSURA = 2.5;
 
     /** O que o quadro faz quando a forma muda. */
     interface Ouvinte {
@@ -29,6 +29,10 @@ abstract class Forma extends Group {
     }
 
     Ouvinte ouvinte;
+
+    private final ReadOnlyObjectWrapper<Pincel> atual = new ReadOnlyObjectWrapper<>(Pincel.PADRAO);
+    final ReadOnlyObjectProperty<Pincel> pincel = atual.getReadOnlyProperty();
+    private Shape alvo, linha;
 
     private double pegaX, pegaY, antesX, antesY;
     private boolean pegou;
@@ -78,6 +82,18 @@ abstract class Forma extends Group {
     /** Como dizer que foi apagada. */
     abstract String apagada();
 
+    final void pintar(Pincel p) {
+        atual.set(p);
+        estilizar();
+    }
+
+    /** Refaz a aparência conforme o pincel. */
+    void estilizar() {
+        if (linha == null) return;
+        linha.setStrokeWidth(pincel.get().largura());
+        alvo.setStrokeWidth(Math.max(12, pincel.get().largura() + 6));
+    }
+
     void relocar(double x, double y) {
         setLayoutX(x);
         setLayoutY(y);
@@ -88,16 +104,17 @@ abstract class Forma extends Group {
      * sem mirar em 2 pixels. O miolo fica vazado: o clique passa para o que está embaixo.
      */
     final void contorno(Shape alvo, Shape linha) {
+        this.alvo = alvo;
+        this.linha = linha;
         for (Shape s : new Shape[] {alvo, linha}) {
             s.setFill(null);
             s.setStrokeLineCap(StrokeLineCap.ROUND);
             s.setStrokeLineJoin(StrokeLineJoin.ROUND);
         }
         alvo.setStroke(Color.TRANSPARENT);
-        alvo.setStrokeWidth(12);
-        linha.setStrokeWidth(GROSSURA);
         linha.getStyleClass().add("contorno");
         getChildren().addAll(alvo, linha);
+        estilizar();
     }
 
     private Point2D noQuadro(MouseEvent e) {

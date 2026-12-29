@@ -43,6 +43,7 @@ public class Main extends Application {
     private final Button desfazer = new Button("Desfazer");
     private final HBox aviso = new HBox(mensagem, desfazer);
     private final ToggleGroup ferramentas = new ToggleGroup();
+    private final BarraPincel barraPincel = new BarraPincel(preferencias);
     private final PauseTransition sumir = new PauseTransition(Duration.seconds(6));
 
     private Stage janela;
@@ -72,8 +73,12 @@ public class Main extends Application {
         StackPane.setAlignment(menu, Pos.TOP_LEFT);
         StackPane.setMargin(menu, new Insets(14));
 
-        raiz.getChildren().addAll(dica, menu, ferramentas(), aviso);
+        StackPane.setAlignment(barraPincel, Pos.TOP_CENTER);
+        StackPane.setMargin(barraPincel, new Insets(62, 14, 14, 14));
+
+        raiz.getChildren().addAll(dica, menu, ferramentas(), barraPincel, aviso);
         janela.setScene(new Scene(raiz, 1200, 800));
+        barraPincel.acompanhar(janela.getScene());
         aplicarTema(preferencias.ler("tema", "claro").equals("escuro"));
         abrirPrimeiro();
 
@@ -233,6 +238,7 @@ public class Main extends Application {
         novo.ferramenta.addListener((o, antes, agora) -> marcar(agora));
         marcar(novo.ferramenta.get());
         quadro = novo;
+        barraPincel.usar(novo);
         onde = inteiro;
         janela.setTitle("Eco — " + inteiro.getFileName());
     }

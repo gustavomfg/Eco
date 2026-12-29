@@ -57,6 +57,9 @@ final class Quadro extends Pane implements Forma.Ouvinte {
     private final Deque<BooleanSupplier> desfazer = new ArrayDeque<>();
     private final PauseTransition salvarLogo = new PauseTransition(Duration.millis(600));
 
+    /** Com o que desenhar a próxima forma. */
+    Pincel pincel = Pincel.PADRAO;
+
     private double pegaX, pegaY;
     private boolean arrastando;
     private Forma fazendo;
@@ -278,6 +281,18 @@ final class Quadro extends Pane implements Forma.Ouvinte {
         });
     }
 
+    void pintar(Forma f, Pincel novo) {
+        Pincel antes = f.pincel.get();
+        if (novo.equals(antes)) return;
+        f.pintar(novo);
+        desenhoMudou();
+        desfazer.push(() -> {
+            f.pintar(antes);
+            desenhoMudou();
+            return true;
+        });
+    }
+
     @Override
     public void moveu(Forma f, double x, double y) {
         desenhoMudou();
@@ -399,6 +414,7 @@ final class Quadro extends Pane implements Forma.Ouvinte {
             case SETA -> new Seta(x, y);
             default -> new Traco(x, y);
         };
+        fazendo.pintar(fazendo instanceof Traco ? pincel : new Pincel(pincel.grossura(), Pincel.Ponta.REDONDA));
         incluir(fazendo);
     }
 

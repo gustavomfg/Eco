@@ -7,7 +7,10 @@ Uma etapa por vez, vista rodando antes da próxima.
 3. [ ] Desenho
    - [x] Lápis
    - [x] Formas: retângulo, seta e texto
-   - [ ] Escolher a espessura e o tipo de ponta do traço, como no Paint
+   - [x] Escolher a espessura e o tipo de ponta do traço, como no Paint
+   - [ ] Redimensionar formas
+   - [ ] Mover as pontas da seta
+   - [ ] Seta que gruda em cartões e formas e acompanha quando eles se movem
 4. [ ] Vários quadros
 5. [ ] Exportar como README (textos + imagem) e enviar/puxar do GitHub
    (repo privado por padrão)

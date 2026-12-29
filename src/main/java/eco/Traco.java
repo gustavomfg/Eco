@@ -7,24 +7,30 @@ import java.util.stream.Collectors;
 
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Point2D;
+import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
+import javafx.scene.shape.PathElement;
 import javafx.scene.shape.QuadCurveTo;
 
-/** Um traço do lápis. */
+/** Um traço do lápis, com a ponta redonda, caligráfica ou de marca-texto. */
 final class Traco extends Forma {
 
+    private static final double CANETA = Math.toRadians(-45);
+
     private final List<Point2D> pontos = new ArrayList<>();
+    /** O caminho por onde o lápis passou. É também o alvo do clique. */
+    private final Path curva = new Path();
     private final Path linha = new Path();
+    /** Na caligráfica, quantos elementos do fim são provisórios: o pedaço até o último ponto. */
+    private int sobra;
 
     Traco(double x, double y) {
-        var alvo = new Path();
-        Bindings.bindContent(alvo.getElements(), linha.getElements());
-        contorno(alvo, linha);
-        // A linha curtíssima faz um clique só virar um ponto na tela.
-        linha.getElements().addAll(new MoveTo(x, y), new LineTo(x + 0.01, y));
         pontos.add(new Point2D(x, y));
+        // A linha curtíssima faz um clique só virar um ponto na tela.
+        curva.getElements().addAll(new MoveTo(x, y), new LineTo(x + 0.01, y));
+        contorno(curva, linha);
     }
 
     Point2D ultimo() {
@@ -37,10 +43,72 @@ final class Traco extends Forma {
         var novo = new Point2D(x, y);
         var antes = pontos.getLast();
         var meio = antes.midpoint(novo);
-        var partes = linha.getElements();
+        var partes = curva.getElements();
         partes.removeLast();
         partes.addAll(new QuadCurveTo(antes.getX(), antes.getY(), meio.getX(), meio.getY()), new LineTo(x, y));
         pontos.add(novo);
+        if (caligrafica()) emendarCaneta(pontos.size() - 1);
+    }
+
+    private boolean caligrafica() {
+        return pincel.get().ponta() == Pincel.Ponta.CALIGRAFICA;
+    }
+
+    @Override
+    void estilizar() {
+        super.estilizar();
+        Bindings.unbindContent(linha.getElements(), curva.getElements());
+        linha.getStyleClass().removeAll("caligrafica", "marca-texto");
+        switch (pincel.get().ponta()) {
+            case REDONDA -> Bindings.bindContent(linha.getElements(), curva.getElements());
+            case MARCA_TEXTO -> {
+                Bindings.bindContent(linha.getElements(), curva.getElements());
+                linha.getStyleClass().add("marca-texto");
+            }
+            case CALIGRAFICA -> {
+                linha.getStyleClass().add("caligrafica");
+                linha.setStrokeWidth(1); // nunca some, nem quando o risco segue a inclinação da caneta
+                var p = pontos.getFirst();
+                sobra = 0;
+                linha.getElements().clear();
+                carimbar(p, p.add(0.01, 0));
+                sobra = linha.getElements().size();
+                for (int i = 1; i < pontos.size(); i++) emendarCaneta(i);
+            }
+        }
+    }
+
+    /** Leva a caneta até o ponto i, pela mesma curva da linha comum. */
+    private void emendarCaneta(int i) {
+        var partes = linha.getElements();
+        partes.remove(partes.size() - sobra, partes.size());
+        Point2D controle = pontos.get(i - 1), fim = pontos.get(i).midpoint(controle);
+        Point2D inicio = i == 1 ? controle : pontos.get(i - 2).midpoint(controle);
+        int passos = (int) Math.clamp(inicio.distance(fim) / 4, 1, 8);
+        Point2D de = inicio;
+        for (int k = 1; k <= passos; k++) {
+            double t = (double) k / passos;
+            Point2D ate = inicio.interpolate(controle, t).interpolate(controle.interpolate(fim, t), t);
+            carimbar(de, ate);
+            de = ate;
+        }
+        int antes = partes.size();
+        carimbar(fim, pontos.get(i));
+        sobra = partes.size() - antes;
+    }
+
+    /** A área que uma caneta chata e inclinada cobre indo de um ponto a outro. */
+    private void carimbar(Point2D de, Point2D ate) {
+        double meia = pincel.get().grossura() * 1.2;
+        double nx = meia * Math.cos(CANETA), ny = meia * Math.sin(CANETA);
+        // Todos no mesmo sentido: sentidos opostos se anulariam e abririam buracos no risco.
+        if ((ate.getX() - de.getX()) * ny - (ate.getY() - de.getY()) * nx < 0) {
+            nx = -nx;
+            ny = -ny;
+        }
+        linha.getElements().addAll(new MoveTo(de.getX() - nx, de.getY() - ny),
+                new LineTo(ate.getX() - nx, ate.getY() - ny), new LineTo(ate.getX() + nx, ate.getY() + ny),
+                new LineTo(de.getX() + nx, de.getY() + ny), new ClosePath());
     }
 
     /** Os pontos já na posição atual do traço. */
@@ -55,9 +123,35 @@ final class Traco extends Forma {
 
     @Override
     String svg() {
-        return pontos().stream()
+        String lista = pontos().stream()
                 .map(p -> String.format(Locale.ROOT, "%.2f,%.2f", p.getX(), p.getY()))
-                .collect(Collectors.joining(" ", "<polyline points=\"", "\"/>"));
+                .collect(Collectors.joining(" "));
+        double g = pincel.get().grossura();
+        return switch (pincel.get().ponta()) {
+            case REDONDA -> "<polyline stroke-width=\"" + g + "\" points=\"" + lista + "\"/>";
+            case MARCA_TEXTO -> "<polyline data-ponta=\"MARCA_TEXTO\" data-grossura=\"" + g + "\" stroke-width=\""
+                    + pincel.get().largura() + "\" stroke=\"#ffd43b\" stroke-opacity=\"0.45\" stroke-linecap=\"square\""
+                    + " points=\"" + lista + "\"/>";
+            // O contorno é para os outros programas; o Eco refaz tudo a partir dos pontos.
+            case CALIGRAFICA -> "<path data-ponta=\"CALIGRAFICA\" data-grossura=\"" + g + "\" stroke-width=\"1\""
+                    + " fill=\"#1b1b1f\" data-pontos=\"" + lista + "\" d=\"" + contornoSvg() + "\"/>";
+        };
+    }
+
+    private String contornoSvg() {
+        var s = new StringBuilder();
+        for (PathElement e : linha.getElements()) {
+            switch (e) {
+                case MoveTo m -> s.append('M').append(par(m.getX(), m.getY()));
+                case LineTo l -> s.append('L').append(par(l.getX(), l.getY()));
+                default -> s.append('Z');
+            }
+        }
+        return s.toString();
+    }
+
+    private String par(double x, double y) {
+        return String.format(Locale.ROOT, "%.1f %.1f", x + getLayoutX(), y + getLayoutY());
     }
 
     @Override

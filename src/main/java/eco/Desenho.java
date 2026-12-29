@@ -36,13 +36,10 @@ final class Desenho {
         if (corpo.isEmpty()) x0 = y0 = x1 = y1 = 0;
         double m = 10;
         return String.format(Locale.ROOT, """
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="%2$.2f %3$.2f %4$.2f %5$.2f">
-                <defs><marker id="ponta" markerUnits="userSpaceOnUse" markerWidth="1" markerHeight="1" orient="auto" \
-                overflow="visible"><path d="M-14.3 -7.3 L0 0 L-14.3 7.3" fill="none" stroke="#1b1b1f" \
-                stroke-width="%1$s" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
-                <g fill="none" stroke="#1b1b1f" stroke-width="%1$s" stroke-linecap="round" stroke-linejoin="round" \
-                font-family="Adwaita Sans, Inter, Noto Sans, sans-serif" font-size="%6$.0f">
-                """, Forma.GROSSURA, x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m, Texto.LETRA)
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="%.2f %.2f %.2f %.2f">
+                <g fill="none" stroke="#1b1b1f" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round" \
+                font-family="Adwaita Sans, Inter, Noto Sans, sans-serif" font-size="%.0f">
+                """, x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m, Pincel.PADRAO.grossura(), Texto.LETRA)
                 + corpo + "</g>\n</svg>\n";
     }
 
@@ -58,7 +55,9 @@ final class Desenho {
             var formas = new ArrayList<Forma>();
             for (int i = 0; i < tudo.getLength(); i++) {
                 Forma f = forma((Element) tudo.item(i));
-                if (f != null) formas.add(f);
+                if (f == null) continue;
+                f.pintar(pincel((Element) tudo.item(i)));
+                formas.add(f);
             }
             return formas;
         } catch (SAXException | ParserConfigurationException | NumberFormatException e) {
@@ -69,16 +68,15 @@ final class Desenho {
     private static Forma forma(Element e) throws IOException {
         switch (e.getTagName()) {
             case "polyline" -> {
-                String pontos = e.getAttribute("points").strip();
-                if (pontos.isEmpty()) return null;
-                String[] n = pontos.split("[\\s,]+");
-                Forma traco = null;
-                for (int i = 0; i + 1 < n.length; i += 2) {
-                    double x = numero(n[i]), y = numero(n[i + 1]);
-                    if (traco == null) traco = new Traco(x, y);
-                    else traco.puxar(x, y);
-                }
-                return traco;
+                return traco(e.getAttribute("points"));
+            }
+            case "path" -> {
+                if (!e.getAttribute("data-pontos").isEmpty()) return traco(e.getAttribute("data-pontos"));
+                String[] n = e.getAttribute("data-seta").split("[\\s,]+");
+                if (n.length != 4) return null;
+                var s = new Seta(numero(n[0]), numero(n[1]));
+                s.puxar(numero(n[2]), numero(n[3]));
+                return s;
             }
             case "rect" -> {
                 double x = numero(e.getAttribute("x")), y = numero(e.getAttribute("y"));
@@ -86,7 +84,7 @@ final class Desenho {
                 r.puxar(x + numero(e.getAttribute("width")), y + numero(e.getAttribute("height")));
                 return r;
             }
-            case "line" -> {
+            case "line" -> { // como as setas eram gravadas no começo
                 var s = new Seta(numero(e.getAttribute("x1")), numero(e.getAttribute("y1")));
                 s.puxar(numero(e.getAttribute("x2")), numero(e.getAttribute("y2")));
                 return s;
@@ -104,6 +102,25 @@ final class Desenho {
                 return null;
             }
         }
+    }
+
+    private static Forma traco(String pontos) throws IOException {
+        if (pontos.isBlank()) return null;
+        String[] n = pontos.strip().split("[\\s,]+");
+        Forma traco = null;
+        for (int i = 0; i + 1 < n.length; i += 2) {
+            double x = numero(n[i]), y = numero(n[i + 1]);
+            if (traco == null) traco = new Traco(x, y);
+            else traco.puxar(x, y);
+        }
+        return traco;
+    }
+
+    private static Pincel pincel(Element e) throws IOException {
+        String grossura = e.getAttribute("data-grossura");
+        if (grossura.isEmpty()) grossura = e.getAttribute("stroke-width");
+        return new Pincel(grossura.isEmpty() ? Pincel.PADRAO.grossura() : numero(grossura),
+                Pincel.Ponta.de(e.getAttribute("data-ponta")));
     }
 
     private static double numero(String s) throws IOException {

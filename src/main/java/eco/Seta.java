@@ -9,7 +9,7 @@ import javafx.scene.shape.Path;
 
 final class Seta extends Forma {
 
-    private static final double PONTA = 16, ABERTURA = Math.toRadians(27);
+    private static final double ABERTURA = Math.toRadians(27);
 
     private final double x0, y0;
     private double x1, y1;
@@ -28,8 +28,15 @@ final class Seta extends Forma {
     void puxar(double x, double y) {
         x1 = x;
         y1 = y;
+        estilizar();
+    }
+
+    /** A ponta cresce com a espessura, mas nunca passa da metade da seta. */
+    @Override
+    void estilizar() {
+        super.estilizar();
         double angulo = Math.atan2(y1 - y0, x1 - x0);
-        double ponta = Math.min(PONTA, tamanho() / 2);
+        double ponta = Math.min(10 + 2.4 * pincel.get().grossura(), tamanho() / 2);
         linha.getElements().setAll(new MoveTo(x0, y0), new LineTo(x1, y1),
                 new MoveTo(x1 - ponta * Math.cos(angulo - ABERTURA), y1 - ponta * Math.sin(angulo - ABERTURA)),
                 new LineTo(x1, y1),
@@ -41,13 +48,17 @@ final class Seta extends Forma {
         return Math.hypot(x1 - x0, y1 - y0);
     }
 
-    /** A ponta vem do marcador que o {@link Desenho} põe no começo do arquivo. */
     @Override
     String svg() {
-        double x = getLayoutX(), y = getLayoutY();
+        double dx = getLayoutX(), dy = getLayoutY();
+        var d = new StringBuilder();
+        for (var e : linha.getElements()) {
+            if (e instanceof MoveTo m) d.append(String.format(Locale.ROOT, "M%.2f %.2f", m.getX() + dx, m.getY() + dy));
+            if (e instanceof LineTo l) d.append(String.format(Locale.ROOT, "L%.2f %.2f", l.getX() + dx, l.getY() + dy));
+        }
         return String.format(Locale.ROOT,
-                "<line x1=\"%.2f\" y1=\"%.2f\" x2=\"%.2f\" y2=\"%.2f\" marker-end=\"url(#ponta)\"/>",
-                x0 + x, y0 + y, x1 + x, y1 + y);
+                "<path data-seta=\"%.2f,%.2f %.2f,%.2f\" stroke-width=\"%s\" d=\"%s\"/>",
+                x0 + dx, y0 + dy, x1 + dx, y1 + dy, pincel.get().grossura(), d);
     }
 
     @Override
