@@ -6,6 +6,8 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 import javafx.beans.binding.Bindings;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.LineTo;
@@ -28,16 +30,68 @@ final class Traco extends Forma {
 
     Traco(double x, double y) {
         pontos.add(new Point2D(x, y));
-        // A linha curtíssima faz um clique só virar um ponto na tela.
-        curva.getElements().addAll(new MoveTo(x, y), new LineTo(x + 0.01, y));
+        curva.getElements().setAll(caminho());
         contorno(curva, linha);
+    }
+
+    /** As curvas passam pelo meio de cada par de pontos, então a linha sai lisa. */
+    private List<PathElement> caminho() {
+        var partes = new ArrayList<PathElement>();
+        Point2D p = pontos.getFirst();
+        partes.add(new MoveTo(p.getX(), p.getY()));
+        // A linha curtíssima faz um clique só virar um ponto na tela.
+        if (pontos.size() == 1) partes.add(new LineTo(p.getX() + 0.01, p.getY()));
+        for (int i = 1; i < pontos.size(); i++) {
+            Point2D novo = pontos.get(i), meio = p.midpoint(novo);
+            partes.add(new QuadCurveTo(p.getX(), p.getY(), meio.getX(), meio.getY()));
+            p = novo;
+        }
+        if (pontos.size() > 1) partes.add(new LineTo(p.getX(), p.getY()));
+        return partes;
+    }
+
+    @Override
+    Bounds caixa() {
+        double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
+        for (Point2D p : pontos) {
+            x0 = Math.min(x0, p.getX());
+            y0 = Math.min(y0, p.getY());
+            x1 = Math.max(x1, p.getX());
+            y1 = Math.max(y1, p.getY());
+        }
+        return new BoundingBox(x0 + getLayoutX(), y0 + getLayoutY(), x1 - x0, y1 - y0);
+    }
+
+    @Override
+    Ajuste ajuste() {
+        var antes = List.copyOf(pontos);
+        Bounds de = caixa();
+        double origemX = de.getMinX() - getLayoutX(), origemY = de.getMinY() - getLayoutY();
+        if (de.getWidth() < 1 && de.getHeight() < 1) return null; // um ponto só
+        return c -> {
+            // Sem largura (ou altura) não há o que esticar: evita dividir por zero.
+            double sx = de.getWidth() < 1 ? 1 : c.getWidth() / de.getWidth();
+            double sy = de.getHeight() < 1 ? 1 : c.getHeight() / de.getHeight();
+            double x = c.getMinX() - getLayoutX(), y = c.getMinY() - getLayoutY();
+            pontos.clear();
+            for (Point2D p : antes) {
+                pontos.add(new Point2D(x + (p.getX() - origemX) * sx, y + (p.getY() - origemY) * sy));
+            }
+            curva.getElements().setAll(caminho());
+            if (caligrafica()) estilizar();
+        };
+    }
+
+    @Override
+    double folga() {
+        return caligrafica() ? pincel.get().grossura() * 1.2 : super.folga();
     }
 
     Point2D ultimo() {
         return pontos.getLast();
     }
 
-    /** Emenda um ponto. As curvas passam pelo meio de cada par, então a linha sai lisa. */
+    /** Emenda um ponto, sem refazer o caminho inteiro. */
     @Override
     void puxar(double x, double y) {
         var novo = new Point2D(x, y);

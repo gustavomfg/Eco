@@ -98,13 +98,16 @@
 .contorno { -fx-stroke: -eco-texto; }
 .forma:focused .contorno { -fx-stroke: -eco-destaque; }
 
+.moldura { -fx-stroke: -eco-destaque; -fx-opacity: 0.6; }
+.alca { -fx-fill: -eco-cartao; -fx-stroke: -eco-destaque; }
+
 .contorno.caligrafica { -fx-fill: -eco-texto; }
 .forma:focused .contorno.caligrafica { -fx-fill: -eco-destaque; }
 .contorno.marca-texto { -fx-stroke: #ffd43b; -fx-stroke-line-cap: square; -fx-opacity: 0.45; }
 
-.texto-solto { -fx-font-size: 20px; -fx-fill: -eco-texto; }
+.texto-solto { -fx-fill: -eco-texto; }
 .forma:focused .texto-solto { -fx-fill: -eco-destaque; }
-.campo-solto { -fx-font-size: 20px; -fx-text-fill: -eco-texto; -fx-padding: 0; -fx-background-insets: 0; }
+.campo-solto { -fx-text-fill: -eco-texto; -fx-padding: 0; -fx-background-insets: 0; }
 .campo-solto, .campo-solto .scroll-pane, .campo-solto .viewport, .campo-solto .content {
     -fx-background-color: transparent;
 }

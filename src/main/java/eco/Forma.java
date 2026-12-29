@@ -2,6 +2,7 @@ package eco;
 
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Group;
 import javafx.scene.input.KeyCode;
@@ -92,6 +93,19 @@ abstract class Forma extends Group {
         if (linha == null) return;
         linha.setStrokeWidth(pincel.get().largura());
         alvo.setStrokeWidth(Math.max(12, pincel.get().largura() + 6));
+    }
+
+    /** O retângulo que a forma ocupa no quadro, sem contar a grossura da linha. */
+    abstract Bounds caixa();
+
+    /** Começa a redimensionar, ou devolve null se a forma não se redimensiona. */
+    Ajuste ajuste() {
+        return null;
+    }
+
+    /** Quanto a linha passa da caixa. */
+    double folga() {
+        return pincel.get().largura() / 2;
     }
 
     void relocar(double x, double y) {

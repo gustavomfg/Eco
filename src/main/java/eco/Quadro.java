@@ -15,6 +15,7 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
@@ -47,9 +48,12 @@ final class Quadro extends Pane implements Forma.Ouvinte {
     private final Fundo fundo = new Fundo();
     private final Pane cartoes = new Pane();
     private final Pane formas = new Pane();
-    private final Pane mundo = new Pane(cartoes, formas);
     private final Translate camera = new Translate();
     private final Scale zoom = new Scale(1, 1);
+    private final Moldura moldura = new Moldura(zoom.xProperty(), this::redimensionou);
+    private final Pane mundo = new Pane(cartoes, formas, moldura);
+    private final ChangeListener<Node> foco = (o, antes, agora) ->
+            moldura.envolver(agora instanceof Forma f && formas().contains(f) ? f : null);
     final ObjectProperty<Ferramenta> ferramenta = new SimpleObjectProperty<>(Ferramenta.SELECIONAR);
     final BooleanBinding vazio = Bindings.isEmpty(cartoes.getChildren()).and(Bindings.isEmpty(formas.getChildren()));
 
@@ -94,6 +98,11 @@ final class Quadro extends Pane implements Forma.Ouvinte {
         });
         addEventFilter(ScrollEvent.SCROLL, this::rolar);
         setOnKeyPressed(this::tecla);
+        // O desenho selecionado é o que tem o foco.
+        sceneProperty().addListener((o, antes, agora) -> {
+            if (antes != null) antes.focusOwnerProperty().removeListener(foco);
+            if (agora != null) agora.focusOwnerProperty().addListener(foco);
+        });
         ferramenta.addListener((o, antes, agora) -> {
             // Desenhando, os cartões deixam o mouse passar: dá para riscar por cima deles.
             mundo.setMouseTransparent(agora != Ferramenta.SELECIONAR);
@@ -281,6 +290,15 @@ final class Quadro extends Pane implements Forma.Ouvinte {
         });
     }
 
+    private void redimensionou(Forma f, Runnable voltar) {
+        desenhoMudou();
+        desfazer.push(() -> {
+            voltar.run();
+            desenhoMudou();
+            return true;
+        });
+    }
+
     void pintar(Forma f, Pincel novo) {
         Pincel antes = f.pincel.get();
         if (novo.equals(antes)) return;
@@ -403,7 +421,7 @@ final class Quadro extends Pane implements Forma.Ouvinte {
     private void comecar(double x, double y) {
         if (ferramenta.get() == Ferramenta.TEXTO) {
             // Um pouco para trás: o segundo clique de um duplo cai dentro do campo, não ao lado.
-            var t = new Texto(x - 3, y - Texto.LINHA / 2, "");
+            var t = new Texto(x - 3, y - Texto.LETRA * Texto.LINHA / 2, Texto.LETRA, "");
             incluir(t);
             ferramenta.set(Ferramenta.SELECIONAR);
             t.editar();

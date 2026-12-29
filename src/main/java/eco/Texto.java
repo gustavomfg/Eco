@@ -3,6 +3,8 @@ package eco;
 import java.util.Locale;
 
 import javafx.beans.value.ChangeListener;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.TextArea;
@@ -14,13 +16,16 @@ import javafx.scene.text.Text;
 /** Texto solto no quadro. Dois cliques editam; clicar fora ou Esc termina. */
 final class Texto extends Forma {
 
-    static final double LETRA = 20, LINHA = 24;
+    /** O tamanho com que um texto nasce, e a altura da linha em relação à letra. */
+    static final double LETRA = 20, LINHA = 1.2;
+    private static final double MENOR = 8, MAIOR = 400;
 
     private final Text visivel = new Text();
     private final TextArea campo = new TextArea();
     private boolean editando;
+    private double letra;
 
-    Texto(double x, double y, String conteudo) {
+    Texto(double x, double y, double letra, String conteudo) {
         visivel.getStyleClass().add("texto-solto");
         visivel.setTextOrigin(VPos.TOP);
         visivel.setPickOnBounds(true);
@@ -30,7 +35,7 @@ final class Texto extends Forma {
         visivel.textProperty().bind(campo.textProperty());
         // O campo cresce junto com o que se digita.
         visivel.layoutBoundsProperty().addListener(o -> ajustar());
-        ajustar();
+        setLetra(letra);
         getChildren().addAll(visivel, campo);
         relocar(x, y);
 
@@ -51,7 +56,49 @@ final class Texto extends Forma {
 
     private void ajustar() {
         var b = visivel.getLayoutBounds();
-        campo.setPrefSize(b.getWidth() + 2 * LETRA, b.getHeight() + LINHA);
+        campo.setPrefSize(b.getWidth() + 2 * letra, b.getHeight() + letra * LINHA);
+    }
+
+    private void setLetra(double nova) {
+        letra = Double.isFinite(nova) ? Math.clamp(nova, MENOR, MAIOR) : LETRA;
+        String estilo = "-fx-font-size: " + letra + "px;";
+        visivel.setStyle(estilo);
+        campo.setStyle(estilo);
+        ajustar();
+    }
+
+    @Override
+    Bounds caixa() {
+        var b = visivel.getLayoutBounds();
+        return new BoundingBox(getLayoutX(), getLayoutY(), b.getWidth(), b.getHeight());
+    }
+
+    @Override
+    double folga() {
+        return 0;
+    }
+
+    @Override
+    Ajuste ajuste() {
+        double antes = letra, altura = caixa().getHeight();
+        return new Ajuste() {
+            @Override
+            public void caber(Bounds c) {
+                setLetra(antes * c.getHeight() / altura);
+                relocar(c.getMinX(), c.getMinY());
+                applyCss(); // a letra nova só mede certo depois disso
+            }
+
+            @Override
+            public boolean proporcional() {
+                return true;
+            }
+
+            @Override
+            public double limitar(double escala) {
+                return Math.clamp(escala, MENOR / antes, MAIOR / antes);
+            }
+        };
     }
 
     String conteudo() {
@@ -95,12 +142,12 @@ final class Texto extends Forma {
     @Override
     String svg() {
         if (conteudo().isBlank()) return "";
-        var s = new StringBuilder("<text stroke=\"none\" fill=\"#1b1b1f\" xml:space=\"preserve\">");
-        double y = getLayoutY() + LETRA; // no SVG, o y é o da base das letras
+        var s = new StringBuilder("<text font-size=\"" + letra + "\" stroke=\"none\" fill=\"#1b1b1f\" xml:space=\"preserve\">");
+        double y = getLayoutY() + letra; // no SVG, o y é o da base das letras
         for (String linha : conteudo().split("\n", -1)) {
             s.append(String.format(Locale.ROOT, "<tspan x=\"%.2f\" y=\"%.2f\">", getLayoutX(), y))
                     .append(escapar(linha)).append("</tspan>");
-            y += LINHA;
+            y += letra * LINHA;
         }
         return s.append("</text>").toString();
     }

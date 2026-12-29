@@ -8,7 +8,7 @@ Uma etapa por vez, vista rodando antes da próxima.
    - [x] Lápis
    - [x] Formas: retângulo, seta e texto
    - [x] Escolher a espessura e o tipo de ponta do traço, como no Paint
-   - [ ] Redimensionar formas
+   - [x] Redimensionar formas
    - [ ] Mover as pontas da seta
    - [ ] Seta que gruda em cartões e formas e acompanha quando eles se movem
 4. [ ] Vários quadros

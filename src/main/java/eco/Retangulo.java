@@ -2,6 +2,8 @@ package eco;
 
 import java.util.Locale;
 
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.scene.shape.Rectangle;
 
 final class Retangulo extends Forma {
@@ -32,6 +34,22 @@ final class Retangulo extends Forma {
         linha.setY(Math.min(y, inicioY));
         linha.setWidth(Math.abs(x - inicioX));
         linha.setHeight(Math.abs(y - inicioY));
+    }
+
+    @Override
+    Bounds caixa() {
+        return new BoundingBox(linha.getX() + getLayoutX(), linha.getY() + getLayoutY(),
+                linha.getWidth(), linha.getHeight());
+    }
+
+    @Override
+    Ajuste ajuste() {
+        return c -> {
+            linha.setX(c.getMinX() - getLayoutX());
+            linha.setY(c.getMinY() - getLayoutY());
+            linha.setWidth(c.getWidth());
+            linha.setHeight(c.getHeight());
+        };
     }
 
     @Override

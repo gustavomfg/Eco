@@ -29,6 +29,7 @@ Precisa de Java 27.
 | Voltar à seleção | `V` ou `Esc` |
 | Retângulo e seta | `R` ou `A`, e arrastar |
 | Espessura e ponta | barra que aparece ao desenhar ou com um desenho selecionado |
+| Redimensionar um desenho | clicar nele e puxar um canto ou lado; `Shift` no canto mantém a proporção |
 | Texto solto | `T` e clicar; `Esc` ou clicar fora termina, dois cliques editam |
 | Mover ou apagar um desenho | na seleção: arrastar pela linha, ou clicar e `Delete` |
 | Desfazer | `Ctrl+Z` fora do texto (desenhos e cartões apagados) |

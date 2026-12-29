@@ -95,8 +95,10 @@ final class Desenho {
                 var conteudo = new StringJoiner("\n");
                 for (int i = 0; i < linhas.getLength(); i++) conteudo.add(linhas.item(i).getTextContent());
                 var primeira = (Element) linhas.item(0);
+                String tamanho = e.getAttribute("font-size");
+                double letra = tamanho.isEmpty() ? Texto.LETRA : numero(tamanho);
                 return new Texto(numero(primeira.getAttribute("x")),
-                        numero(primeira.getAttribute("y")) - Texto.LETRA, conteudo.toString());
+                        numero(primeira.getAttribute("y")) - letra, letra, conteudo.toString());
             }
             default -> {
                 return null;

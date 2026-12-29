@@ -3,6 +3,8 @@ package eco;
 import java.util.Locale;
 
 import javafx.beans.binding.Bindings;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
@@ -41,6 +43,12 @@ final class Seta extends Forma {
                 new MoveTo(x1 - ponta * Math.cos(angulo - ABERTURA), y1 - ponta * Math.sin(angulo - ABERTURA)),
                 new LineTo(x1, y1),
                 new LineTo(x1 - ponta * Math.cos(angulo + ABERTURA), y1 - ponta * Math.sin(angulo + ABERTURA)));
+    }
+
+    @Override
+    Bounds caixa() {
+        return new BoundingBox(Math.min(x0, x1) + getLayoutX(), Math.min(y0, y1) + getLayoutY(),
+                Math.abs(x1 - x0), Math.abs(y1 - y0));
     }
 
     @Override
