@@ -1,0 +1,104 @@
+package eco;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Properties;
+
+/** A pasta de um quadro no disco: um .md por cartão, posicoes.properties e a lixeira. */
+final class Pasta {
+
+    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss");
+
+    private final Path raiz;
+    private final Path lixeira;
+    private final Path arquivoPosicoes;
+    private final Properties posicoes = new Properties();
+
+    Pasta(Path raiz) throws IOException {
+        this.raiz = raiz;
+        this.lixeira = raiz.resolve("lixeira");
+        this.arquivoPosicoes = raiz.resolve("posicoes.properties");
+        Files.createDirectories(raiz);
+        if (Files.exists(arquivoPosicoes)) {
+            try (var leitor = Files.newBufferedReader(arquivoPosicoes)) {
+                posicoes.load(leitor);
+            }
+        }
+    }
+
+    List<String> cartoes() throws IOException {
+        try (var arquivos = Files.list(raiz)) {
+            return arquivos.filter(Files::isRegularFile)
+                    .map(a -> a.getFileName().toString())
+                    .filter(n -> n.endsWith(".md"))
+                    .sorted()
+                    .toList();
+        }
+    }
+
+    String ler(String nome) throws IOException {
+        return Files.readString(raiz.resolve(nome));
+    }
+
+    void escrever(String nome, String texto) throws IOException {
+        // Escreve ao lado e troca: uma queda no meio não deixa o cartão pela metade.
+        Path temporario = raiz.resolve("." + nome + ".tmp");
+        Files.writeString(temporario, texto);
+        Files.move(temporario, raiz.resolve(nome), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** Posição salva como {x, y}, ou null se não houver uma válida. */
+    double[] posicao(String nome) {
+        String[] partes = posicoes.getProperty(nome, "").split(",");
+        try {
+            double x = Double.parseDouble(partes[0]);
+            double y = Double.parseDouble(partes[1]);
+            return Double.isFinite(x) && Double.isFinite(y) ? new double[] {x, y} : null;
+        } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+            return null;
+        }
+    }
+
+    void guardarPosicao(String nome, double x, double y) throws IOException {
+        posicoes.setProperty(nome, x + "," + y);
+        gravarPosicoes();
+    }
+
+    String nomeLivre() {
+        int n = 1;
+        while (Files.exists(raiz.resolve("cartao-" + n + ".md"))) n++;
+        return "cartao-" + n + ".md";
+    }
+
+    /** Move o cartão para a lixeira e devolve onde ele ficou. */
+    Path apagar(String nome) throws IOException {
+        Files.createDirectories(lixeira);
+        String base = nome.substring(0, nome.length() - ".md".length()) + " " + LocalDateTime.now().format(HORA);
+        Path destino = lixeira.resolve(base + ".md");
+        for (int n = 2; Files.exists(destino); n++) destino = lixeira.resolve(base + " " + n + ".md");
+        Files.move(raiz.resolve(nome), destino);
+        posicoes.remove(nome);
+        gravarPosicoes();
+        return destino;
+    }
+
+    /** Traz um cartão de volta da lixeira. Devolve o nome, que muda se o antigo já foi reusado. */
+    String restaurar(Path naLixeira, String nome) throws IOException {
+        String livre = Files.exists(raiz.resolve(nome)) ? nomeLivre() : nome;
+        Files.move(naLixeira, raiz.resolve(livre));
+        return livre;
+    }
+
+    private void gravarPosicoes() throws IOException {
+        Path temporario = raiz.resolve(".posicoes.tmp");
+        try (var escritor = Files.newBufferedWriter(temporario)) {
+            posicoes.store(escritor, "Posição dos cartões");
+        }
+        Files.move(temporario, arquivoPosicoes, StandardCopyOption.REPLACE_EXISTING);
+    }
+}

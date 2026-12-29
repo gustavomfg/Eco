@@ -1,0 +1,103 @@
+package eco;
+
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.TextArea;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+
+/** Um cartão do quadro: a barra (arrastar, apagar) e o texto. */
+final class Cartao extends VBox {
+
+    static final double LARGURA = 260;
+    static final double ALTURA = 170;
+
+    final String nome;
+    final TextArea texto = new TextArea();
+    boolean alterado;
+
+    private double pegaX, pegaY;
+    private boolean arrastou;
+
+    Cartao(String nome, String conteudo, double x, double y, Runnable aoMover, Runnable aoApagar) {
+        this.nome = nome;
+        getStyleClass().add("cartao");
+        setPrefSize(LARGURA, ALTURA);
+        relocate(x, y);
+        setFocusTraversable(true);
+
+        var fechar = new Button("×");
+        fechar.getStyleClass().add("fechar");
+        fechar.setFocusTraversable(false);
+        fechar.setOnAction(e -> aoApagar.run());
+        fechar.visibleProperty().bind(hoverProperty().or(focusWithinProperty()));
+
+        var espaco = new Region();
+        HBox.setHgrow(espaco, Priority.ALWAYS);
+        var barra = new HBox(espaco, fechar);
+        barra.getStyleClass().add("barra");
+        barra.setOnMousePressed(this::pegar);
+        barra.setOnMouseDragged(this::arrastar);
+        barra.setOnMouseReleased(e -> {
+            if (arrastou) aoMover.run();
+            arrastou = false;
+            e.consume();
+        });
+
+        texto.setText(conteudo);
+        texto.setWrapText(true);
+        texto.setPromptText("Escreva aqui…");
+        VBox.setVgrow(texto, Priority.ALWAYS);
+        // Esc sai do texto e deixa o cartão selecionado.
+        texto.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                requestFocus();
+                e.consume();
+            }
+        });
+
+        setOnKeyPressed(e -> {
+            if (isFocused() && (e.getCode() == KeyCode.DELETE || e.getCode() == KeyCode.BACK_SPACE)) {
+                aoApagar.run();
+                e.consume();
+            }
+        });
+        addEventFilter(MouseEvent.MOUSE_PRESSED, e -> toFront());
+
+        getChildren().addAll(barra, texto);
+    }
+
+    /** O texto tem mais linhas do que cabem, então o scroll é dele quando está em edição. */
+    boolean querScroll() {
+        if (!texto.isFocused()) return false;
+        for (Node n : texto.lookupAll(".scroll-bar")) {
+            if (n instanceof ScrollBar b && b.isVisible()
+                    && b.getOrientation() == javafx.geometry.Orientation.VERTICAL) return true;
+        }
+        return false;
+    }
+
+    private void pegar(MouseEvent e) {
+        if (e.getButton() != MouseButton.PRIMARY) return;
+        requestFocus();
+        var p = getParent().sceneToLocal(e.getSceneX(), e.getSceneY());
+        pegaX = p.getX() - getLayoutX();
+        pegaY = p.getY() - getLayoutY();
+        e.consume();
+    }
+
+    private void arrastar(MouseEvent e) {
+        if (!e.isPrimaryButtonDown()) return;
+        var p = getParent().sceneToLocal(e.getSceneX(), e.getSceneY());
+        relocate(p.getX() - pegaX, p.getY() - pegaY);
+        arrastou = true;
+        e.consume();
+    }
+}

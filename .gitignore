@@ -1,13 +1,5 @@
 target/
+.idea/
+.vscode/
 *.env
 .env*
-*.db
-
-# voz (etapa 6): ambiente Python e modelos baixados, ver README
-.venv/
-voz/modelos/
-
-__pycache__/
-
-# demonstração do HUD (testes/hud-demo.py): fotos, GIFs e filme gerados
-interface/demo/
