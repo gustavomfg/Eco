@@ -206,6 +206,7 @@ public class Main extends Application {
     }
 
     void abrir(Path pasta) {
+        quadro.requestFocus(); // termina um texto em edição
         if (!quadro.salvar()) return; // o aviso de falha já apareceu
         try {
             mostrar(pasta);
@@ -237,6 +238,7 @@ public class Main extends Application {
     }
 
     private void escolherImagem() {
+        quadro.requestFocus(); // um texto em edição e vazio sai do quadro aqui
         if (quadro.vazio.get()) {
             avisar("O quadro está vazio", false);
             return;

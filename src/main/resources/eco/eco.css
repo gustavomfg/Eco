@@ -95,8 +95,17 @@
 .context-menu .menu > .right-container > .arrow { -fx-background-color: -eco-suave; }
 .context-menu .separator .line { -fx-border-color: -eco-borda transparent transparent transparent; }
 
-.traco { -fx-stroke: -eco-texto; }
-.desenho:focused .traco { -fx-stroke: -eco-destaque; }
+.contorno { -fx-stroke: -eco-texto; }
+.forma:focused .contorno { -fx-stroke: -eco-destaque; }
+
+.texto-solto { -fx-font-size: 20px; -fx-fill: -eco-texto; }
+.forma:focused .texto-solto { -fx-fill: -eco-destaque; }
+.campo-solto { -fx-font-size: 20px; -fx-text-fill: -eco-texto; -fx-padding: 0; -fx-background-insets: 0; }
+.campo-solto, .campo-solto .scroll-pane, .campo-solto .viewport, .campo-solto .content {
+    -fx-background-color: transparent;
+}
+.campo-solto .scroll-pane { -fx-hbar-policy: never; -fx-vbar-policy: never; -fx-padding: 0; }
+.campo-solto .content { -fx-padding: 0; }
 
 .ferramentas {
     -fx-background-color: -eco-borda, -eco-cartao;

@@ -18,7 +18,6 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ObservableList;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
-import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
@@ -35,8 +34,8 @@ import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import javafx.util.Duration;
 
-/** O quadro infinito: a câmera (arrastar e zoom), os cartões e os traços por cima deles. */
-final class Quadro extends Pane {
+/** O quadro infinito: a câmera (arrastar e zoom), os cartões e as formas por cima deles. */
+final class Quadro extends Pane implements Forma.Ouvinte {
 
     private static final double ZOOM_MIN = 0.1, ZOOM_MAX = 5;
     private static final KeyCombination DESFAZER = KeyCombination.valueOf("Shortcut+Z");
@@ -47,12 +46,12 @@ final class Quadro extends Pane {
 
     private final Fundo fundo = new Fundo();
     private final Pane cartoes = new Pane();
-    private final Pane tracos = new Pane();
-    private final Pane mundo = new Pane(cartoes, tracos);
+    private final Pane formas = new Pane();
+    private final Pane mundo = new Pane(cartoes, formas);
     private final Translate camera = new Translate();
     private final Scale zoom = new Scale(1, 1);
     final ObjectProperty<Ferramenta> ferramenta = new SimpleObjectProperty<>(Ferramenta.SELECIONAR);
-    final BooleanBinding vazio = Bindings.isEmpty(cartoes.getChildren()).and(Bindings.isEmpty(tracos.getChildren()));
+    final BooleanBinding vazio = Bindings.isEmpty(cartoes.getChildren()).and(Bindings.isEmpty(formas.getChildren()));
 
     /** Como voltar atrás em cada ação, da mais nova para a mais antiga. Cada uma diz se deu certo. */
     private final Deque<BooleanSupplier> desfazer = new ArrayDeque<>();
@@ -60,7 +59,7 @@ final class Quadro extends Pane {
 
     private double pegaX, pegaY;
     private boolean arrastando;
-    private Traco riscando;
+    private Forma fazendo;
     private boolean desenhoAlterado;
 
     /** aoApagar recebe o que dizer e como desfazer aquela exclusão. */
@@ -71,7 +70,7 @@ final class Quadro extends Pane {
         getStyleClass().add("quadro");
         setFocusTraversable(true);
         mundo.getTransforms().addAll(camera, zoom);
-        for (Pane camada : List.of(mundo, cartoes, tracos)) camada.setPickOnBounds(false);
+        for (Pane camada : List.of(mundo, cartoes, formas)) camada.setPickOnBounds(false);
         getChildren().addAll(fundo, mundo);
         fundo.widthProperty().bind(widthProperty());
         fundo.heightProperty().bind(heightProperty());
@@ -93,9 +92,13 @@ final class Quadro extends Pane {
         addEventFilter(ScrollEvent.SCROLL, this::rolar);
         setOnKeyPressed(this::tecla);
         ferramenta.addListener((o, antes, agora) -> {
-            // Com o lápis, os cartões deixam o mouse passar: dá para riscar por cima deles.
-            mundo.setMouseTransparent(agora == Ferramenta.LAPIS);
-            setCursor(agora == Ferramenta.LAPIS ? Cursor.CROSSHAIR : null);
+            // Desenhando, os cartões deixam o mouse passar: dá para riscar por cima deles.
+            mundo.setMouseTransparent(agora != Ferramenta.SELECIONAR);
+            setCursor(switch (agora) {
+                case SELECIONAR -> null;
+                case TEXTO -> Cursor.TEXT;
+                default -> Cursor.CROSSHAIR;
+            });
             requestFocus();
         });
     }
@@ -104,8 +107,8 @@ final class Quadro extends Pane {
         return cartoes.getChildren();
     }
 
-    ObservableList<Node> tracos() {
-        return tracos.getChildren();
+    ObservableList<Node> formas() {
+        return formas.getChildren();
     }
 
     void setFundo(Fundo.Tipo tipo) {
@@ -134,7 +137,7 @@ final class Quadro extends Pane {
         try {
             olhar(0, 0, 1);
             var tudo = new ArrayList<Node>(cartoes());
-            tudo.addAll(tracos());
+            tudo.addAll(formas());
             Bounds b = tudo.getFirst().getBoundsInParent();
             for (Node n : tudo) {
                 Bounds c = n.getBoundsInParent();
@@ -187,11 +190,7 @@ final class Quadro extends Pane {
         try {
             svg = pasta.lerDesenho();
             if (svg.isBlank()) return;
-            for (List<Point2D> pontos : Desenho.deSvg(svg)) {
-                Traco t = novoTraco();
-                for (Point2D p : pontos) t.adicionar(p.getX(), p.getY());
-                tracos().add(t);
-            }
+            for (Forma f : Desenho.deSvg(svg)) incluir(f);
         } catch (IOException e) {
             pasta.separarDesenho();
             avisar.accept("Não consegui ler o desenho; guardei o arquivo como \"desenho ilegível\"");
@@ -209,7 +208,7 @@ final class Quadro extends Pane {
     private boolean salvarDesenho() {
         if (!desenhoAlterado) return true;
         try {
-            pasta.escreverDesenho(Desenho.paraSvg(tracos().stream().map(n -> ((Traco) n).pontos()).toList()));
+            pasta.escreverDesenho(Desenho.paraSvg(formas().stream().map(n -> (Forma) n).toList()));
             desenhoAlterado = false;
             return true;
         } catch (IOException e) {
@@ -252,32 +251,75 @@ final class Quadro extends Pane {
         }
     }
 
-    private Traco novoTraco() {
-        var ref = new Traco[1];
-        ref[0] = new Traco((x, y) -> {
-            desenhoMudou();
-            desfazer.push(() -> {
-                ref[0].relocar(x, y);
-                desenhoMudou();
-                return true;
-            });
-        }, () -> apagar(ref[0]));
-        return ref[0];
+    private void incluir(Forma f) {
+        f.ouvinte = this;
+        formas().add(f);
     }
 
-    private void apagar(Traco t) {
-        int lugar = tracos().indexOf(t);
-        requestFocus();
-        tracos().remove(t);
+    /** Tira do quadro e devolve como pôr de volta no mesmo lugar. */
+    private BooleanSupplier retirar(Forma f) {
+        int lugar = formas().indexOf(f);
+        formas().remove(f);
         desenhoMudou();
-        BooleanSupplier volta = () -> {
-            tracos().add(Math.min(lugar, tracos().size()), t);
+        return () -> {
+            formas().add(Math.min(lugar, formas().size()), f);
             desenhoMudou();
-            t.requestFocus();
+            f.requestFocus();
             return true;
         };
+    }
+
+    private void desfazerCriacao(Forma f) {
+        desfazer.push(() -> {
+            if (f.isFocused()) requestFocus();
+            formas().remove(f);
+            desenhoMudou();
+            return true;
+        });
+    }
+
+    @Override
+    public void moveu(Forma f, double x, double y) {
+        desenhoMudou();
+        desfazer.push(() -> {
+            f.relocar(x, y);
+            desenhoMudou();
+            return true;
+        });
+    }
+
+    @Override
+    public void apagar(Forma f) {
+        requestFocus();
+        BooleanSupplier volta = retirar(f);
         desfazer.push(volta);
-        aoApagar.accept("Traço apagado", () -> desfazer(volta));
+        aoApagar.accept(f.apagada(), () -> desfazer(volta));
+    }
+
+    @Override
+    public void digitou(Texto t) {
+        desenhoMudou();
+    }
+
+    @Override
+    public void editou(Texto t, String antes) {
+        String agora = t.conteudo();
+        if (agora.isBlank()) {
+            // Texto vazio não fica no quadro. Se antes tinha algo, o desfazer traz de volta.
+            BooleanSupplier volta = retirar(t);
+            if (antes.isBlank()) return;
+            desfazer.push(() -> {
+                t.trocar(antes);
+                return volta.getAsBoolean();
+            });
+        } else if (antes.isBlank()) {
+            desfazerCriacao(t);
+        } else if (!agora.equals(antes)) {
+            desfazer.push(() -> {
+                t.trocar(antes);
+                return true;
+            });
+        }
     }
 
     private void criar(double x, double y) {
@@ -331,13 +373,11 @@ final class Quadro extends Pane {
     }
 
     private void pegar(MouseEvent e) {
-        if (e.getTarget() != this || riscando != null) return;
+        if (e.getTarget() != this || fazendo != null) return;
         requestFocus();
-        if (ferramenta.get() == Ferramenta.LAPIS && e.getButton() == MouseButton.PRIMARY) {
+        if (ferramenta.get() != Ferramenta.SELECIONAR && e.getButton() == MouseButton.PRIMARY) {
             var p = mundo.parentToLocal(e.getX(), e.getY());
-            riscando = novoTraco();
-            riscando.adicionar(p.getX(), p.getY());
-            tracos().add(riscando);
+            comecar(p.getX(), p.getY());
             return;
         }
         pegaX = e.getX() - camera.getX();
@@ -345,11 +385,29 @@ final class Quadro extends Pane {
         arrastando = true;
     }
 
+    private void comecar(double x, double y) {
+        if (ferramenta.get() == Ferramenta.TEXTO) {
+            // Um pouco para trás: o segundo clique de um duplo cai dentro do campo, não ao lado.
+            var t = new Texto(x - 3, y - Texto.LINHA / 2, "");
+            incluir(t);
+            ferramenta.set(Ferramenta.SELECIONAR);
+            t.editar();
+            return;
+        }
+        fazendo = switch (ferramenta.get()) {
+            case RETANGULO -> new Retangulo(x, y);
+            case SETA -> new Seta(x, y);
+            default -> new Traco(x, y);
+        };
+        incluir(fazendo);
+    }
+
     private void arrastar(MouseEvent e) {
-        if (riscando != null) {
+        if (fazendo != null) {
             var p = mundo.parentToLocal(e.getX(), e.getY());
             // Pontos colados demais só deixam a linha tremida e o arquivo grande.
-            if (p.distance(riscando.ultimo()) * zoom.getX() >= 2) riscando.adicionar(p.getX(), p.getY());
+            if (fazendo instanceof Traco t && p.distance(t.ultimo()) * zoom.getX() < 2) return;
+            fazendo.puxar(p.getX(), p.getY());
         } else if (arrastando) {
             camera.setX(e.getX() - pegaX);
             camera.setY(e.getY() - pegaY);
@@ -358,16 +416,20 @@ final class Quadro extends Pane {
 
     private void soltar(MouseEvent e) {
         arrastando = false;
-        if (riscando == null || e.getButton() != MouseButton.PRIMARY) return;
-        Traco feito = riscando;
-        riscando = null;
+        if (fazendo == null || e.getButton() != MouseButton.PRIMARY) return;
+        Forma feita = fazendo;
+        fazendo = null;
+        if (feita.tamanho() * zoom.getX() < 5) {
+            formas().remove(feita); // foi um clique, não um arrasto
+            return;
+        }
         desenhoMudou();
-        desfazer.push(() -> {
-            if (feito.isFocused()) requestFocus();
-            tracos().remove(feito);
-            desenhoMudou();
-            return true;
-        });
+        desfazerCriacao(feita);
+        if (!(feita instanceof Traco)) {
+            // O lápis continua na mão; as formas voltam para a seleção, prontas para ajustar.
+            ferramenta.set(Ferramenta.SELECIONAR);
+            feita.requestFocus();
+        }
     }
 
     private void rolar(ScrollEvent e) {
@@ -387,7 +449,7 @@ final class Quadro extends Pane {
         if (e.getCode() == KeyCode.DIGIT0 || e.getCode() == KeyCode.NUMPAD0) {
             olhar(0, 0, 1);
         } else if (DESFAZER.match(e)) {
-            if (riscando == null) desfazer(desfazer.peek());
+            if (fazendo == null) desfazer(desfazer.peek());
         } else if (e.getCode() == KeyCode.ESCAPE) {
             ferramenta.set(Ferramenta.SELECIONAR);
             requestFocus();
