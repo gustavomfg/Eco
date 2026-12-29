@@ -11,6 +11,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /** A pasta de um quadro no disco: um .md por cartão, posicoes.properties, desenho.svg e a lixeira. */
 final class Pasta {
@@ -86,6 +88,26 @@ final class Pasta {
         Path temporario = raiz.resolve("." + Leiame.IMAGEM + ".tmp");
         Files.write(temporario, png);
         Files.move(temporario, raiz.resolve(Leiame.IMAGEM), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** O que vai para o GitHub, contando o que o Eco ainda vai criar ao enviar. */
+    TreeSet<String> paraEnviar() throws IOException {
+        var nomes = new TreeSet<String>(List.of(".gitignore"));
+        if (impedeLeiame() == null) nomes.addAll(List.of(Leiame.ARQUIVO, Leiame.IMAGEM));
+        try (var arquivos = Files.list(raiz)) {
+            arquivos.filter(Files::isRegularFile).map(a -> a.getFileName().toString()).filter(GitHub::vai)
+                    .forEach(nomes::add);
+        }
+        return nomes;
+    }
+
+    /** O que está na pasta e não vai para o GitHub. */
+    TreeSet<String> soAqui() throws IOException {
+        var vao = paraEnviar();
+        try (var arquivos = Files.list(raiz)) {
+            return arquivos.map(a -> a.getFileName().toString()).filter(n -> !vao.contains(n) && !n.equals(".git"))
+                    .collect(Collectors.toCollection(TreeSet::new));
+        }
     }
 
     String ler(String nome) throws IOException {

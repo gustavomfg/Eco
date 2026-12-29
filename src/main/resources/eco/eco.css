@@ -179,3 +179,5 @@
     -fx-cursor: hand;
 }
 .painel .button.principal { -fx-background-color: #6965db; -fx-text-fill: white; }
+.painel .lista { -fx-background-color: -eco-borda, -eco-barra; -fx-background-insets: 0, 1; -fx-background-radius: 7, 6; -fx-padding: 6 10 6 10; }
+.painel .lista > .viewport { -fx-background-color: transparent; }

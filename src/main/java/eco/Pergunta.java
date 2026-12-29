@@ -2,6 +2,7 @@ package eco;
 
 import java.util.function.UnaryOperator;
 
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -12,24 +13,29 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-/** O painel que pergunta o nome de um quadro, por cima da janela. Enter confirma, Esc desiste. */
-final class PedirNome extends StackPane {
+/** Um painel por cima da janela, com um campo ou só para confirmar. Enter confirma, Esc desiste. */
+final class Pergunta extends StackPane {
 
     private final TextField campo = new TextField();
     private final Label erro = new Label();
+    private final boolean temCampo;
     private final UnaryOperator<String> confirmar;
     private final Runnable fechar;
 
-    /** confirmar recebe o nome e devolve o que há de errado com ele, ou null se deu certo. */
-    PedirNome(String titulo, String acao, String nome, UnaryOperator<String> confirmar, Runnable fechar) {
+    /**
+     * O meio e a dica podem ser null, e sem dica não há campo. confirmar recebe o que foi escrito e devolve o
+     * que há de errado, ou null se deu certo. Sem confirmar, é só um recado.
+     */
+    Pergunta(String titulo, Node meio, String dica, String valor, String acao, UnaryOperator<String> confirmar,
+            Runnable fechar) {
         this.confirmar = confirmar;
         this.fechar = fechar;
         getStyleClass().add("veu");
 
         var cabeca = new Label(titulo);
         cabeca.getStyleClass().add("titulo");
-        campo.setText(nome);
-        campo.setPromptText("Nome do quadro");
+        campo.setText(valor);
+        campo.setPromptText(dica);
         campo.setPrefColumnCount(24);
         campo.textProperty().addListener(o -> mostrarErro(null));
         erro.getStyleClass().add("erro");
@@ -38,10 +44,15 @@ final class PedirNome extends StackPane {
 
         var sim = botao(acao, this::tentar);
         sim.getStyleClass().add("principal");
-        var botoes = new HBox(botao("Cancelar", fechar), sim);
+        var botoes = new HBox(sim);
+        if (confirmar != null) botoes.getChildren().addFirst(botao("Cancelar", fechar));
         botoes.getStyleClass().add("botoes");
 
-        var painel = new VBox(cabeca, campo, erro, botoes);
+        var painel = new VBox(cabeca);
+        if (meio != null) painel.getChildren().add(meio);
+        temCampo = dica != null;
+        if (temCampo) painel.getChildren().add(campo);
+        painel.getChildren().addAll(erro, botoes);
         painel.getStyleClass().add("painel");
         painel.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         painel.setOnMousePressed(e -> e.consume());
@@ -52,6 +63,10 @@ final class PedirNome extends StackPane {
     }
 
     void focar() {
+        if (!temCampo) {
+            requestFocus();
+            return;
+        }
         campo.requestFocus();
         campo.selectAll();
     }
@@ -64,12 +79,12 @@ final class PedirNome extends StackPane {
     }
 
     private void tentar() {
-        String problema = confirmar.apply(campo.getText().strip());
+        String problema = confirmar == null ? null : confirmar.apply(campo.getText().strip());
         if (problema == null) fechar.run();
         else mostrarErro(problema);
     }
 
-    private void mostrarErro(String texto) {
+    void mostrarErro(String texto) {
         erro.setText(texto);
         erro.setVisible(texto != null);
         erro.setManaged(texto != null);

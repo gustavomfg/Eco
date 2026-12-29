@@ -6,14 +6,18 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 import javax.imageio.ImageIO;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -23,15 +27,18 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
@@ -58,7 +65,9 @@ public class Main extends Application {
     private List<Path> listados = List.of();
     private Path marcado;
     private MenuItem renomear;
-    private PedirNome pergunta;
+    private Pergunta pergunta;
+    /** Cobre a janela enquanto o git trabalha: nada pode mudar o quadro no meio. */
+    private StackPane espera;
     private Runnable aoDesfazer;
     Quadro quadro;
 
@@ -90,6 +99,10 @@ public class Main extends Application {
         raiz.getChildren().addAll(dica, menu, ferramentas(), barraPincel, aviso);
         janela.setScene(new Scene(raiz, 1200, 800));
         barraPincel.acompanhar(janela.getScene());
+        // Durante a espera, nem os atalhos do menu valem.
+        janela.getScene().addEventFilter(KeyEvent.ANY, e -> {
+            if (espera != null) e.consume();
+        });
         aplicarTema(preferencias.ler("tema", "claro").equals("escuro"));
         abrirPrimeiro();
 
@@ -144,6 +157,9 @@ public class Main extends Application {
                 item("Salvar", "Shortcut+S", this::salvar),
                 item("Exportar imagem…", "Shortcut+Shift+E", this::escolherImagem),
                 item("Exportar README", "Shortcut+Shift+R", this::exportarLeiame),
+                new SeparatorMenuItem(),
+                item("Enviar para o GitHub…", null, this::enviar),
+                item("Puxar do GitHub", null, this::puxar),
                 new SeparatorMenuItem(), tema, fundo);
         menu.getStyleClass().add("botao-menu");
         menu.setFocusTraversable(false);
@@ -185,11 +201,27 @@ public class Main extends Application {
     }
 
     private void perguntar(String titulo, String acao, String nome, UnaryOperator<String> confirmar) {
+        perguntar(new Pergunta(titulo, null, "Nome do quadro", nome, acao, confirmar, this::fecharPergunta));
+    }
+
+    private void perguntar(Pergunta nova) {
         fecharPergunta();
         quadro.requestFocus(); // termina um texto em edição
-        pergunta = new PedirNome(titulo, acao, nome, confirmar, this::fecharPergunta);
+        pergunta = nova;
         raiz.getChildren().add(pergunta);
         pergunta.focar();
+    }
+
+    private void recado(String titulo, String texto) {
+        perguntar(new Pergunta(titulo, paragrafo(texto), null, "", "Entendi", null, this::fecharPergunta));
+    }
+
+    private static Label paragrafo(String texto) {
+        var p = new Label(texto);
+        p.setWrapText(true);
+        p.setMaxWidth(460);
+        p.setMinHeight(Region.USE_PREF_SIZE);
+        return p;
     }
 
     private void fecharPergunta() {
@@ -263,7 +295,7 @@ public class Main extends Application {
 
     private static MenuItem item(String texto, String atalho, Runnable acao) {
         var i = new MenuItem(texto);
-        i.setAccelerator(KeyCombination.valueOf(atalho));
+        if (atalho != null) i.setAccelerator(KeyCombination.valueOf(atalho));
         i.setOnAction(e -> acao.run());
         return i;
     }
@@ -395,6 +427,178 @@ public class Main extends Application {
         } catch (IOException e) {
             avisar("Não consegui exportar o README", false);
         }
+    }
+
+    private interface Demorado<T> {
+        T fazer() throws GitHub.Falha;
+    }
+
+    /** Faz algo demorado fora da tela, com a janela coberta, e depois segue na tela. */
+    private <T> void esperar(String texto, Demorado<T> trabalho, Consumer<T> depois, Consumer<String> seFalhar) {
+        var recado = new Label(texto);
+        recado.getStyleClass().add("titulo");
+        var painel = new StackPane(recado);
+        painel.getStyleClass().add("painel");
+        painel.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        espera = new StackPane(painel);
+        espera.getStyleClass().add("veu");
+        aviso.setVisible(false);
+        raiz.getChildren().add(espera);
+        espera.requestFocus();
+        Thread.startVirtualThread(() -> {
+            Runnable fim;
+            try {
+                T feito = trabalho.fazer();
+                fim = () -> depois.accept(feito);
+            } catch (GitHub.Falha e) {
+                fim = () -> seFalhar.accept(e.getMessage());
+            } catch (RuntimeException e) {
+                e.printStackTrace();
+                fim = () -> seFalhar.accept("Algo deu errado: " + e);
+            }
+            Runnable seguir = fim;
+            Platform.runLater(() -> {
+                raiz.getChildren().remove(espera);
+                espera = null;
+                quadro.requestFocus();
+                seguir.run();
+            });
+        });
+    }
+
+    /** O que se sabe antes de enviar: a conta, se já houve envio e o endereço, se já existe. */
+    private record Situacao(GitHub.Conta conta, boolean enviado, String endereco) {}
+
+    private void enviar() {
+        quadro.requestFocus(); // um texto em edição e vazio sai do quadro aqui
+        if (quadro.vazio.get()) {
+            avisar("O quadro está vazio", false);
+            return;
+        }
+        if (!quadro.salvar()) return;
+        var github = new GitHub(pasta.raiz());
+        esperar("Falando com o GitHub…", () -> {
+            github.conferirPasta();
+            var conta = GitHub.conta();
+            return new Situacao(conta, github.enviado(), github.endereco());
+        }, s -> {
+            if (s.enviado) subir(github, s.conta, null);
+            else confirmarEnvio(github, s, null, null);
+        }, this::naoEnviou);
+    }
+
+    private void naoEnviou(String motivo) {
+        recado("Não enviei para o GitHub", motivo);
+    }
+
+    /** Antes do primeiro envio: tudo o que vai subir, para onde e o que fica só aqui. */
+    private void confirmarEnvio(GitHub github, Situacao s, String nomeTentado, String problema) {
+        TreeSet<String> vao, ficam;
+        var linhas = new StringBuilder();
+        try {
+            vao = pasta.paraEnviar();
+            ficam = pasta.soAqui();
+            for (String nome : vao) {
+                linhas.append(linhas.isEmpty() ? "" : "\n").append(nome).append(resumo(nome));
+            }
+        } catch (IOException e) {
+            naoEnviou("Não consegui ler a pasta do quadro.");
+            return;
+        }
+        var lista = new Label(linhas.toString());
+        var rolagem = new ScrollPane(lista);
+        rolagem.getStyleClass().add("lista");
+        rolagem.setFitToWidth(true);
+        rolagem.setFocusTraversable(false);
+        rolagem.setPrefViewportHeight(Math.min(220, 22 * vao.size() + 8));
+        rolagem.setPrefViewportWidth(460);
+        String destino = s.endereco == null ? "Vou criar um repositório privado na conta " + s.conta.login() + " e enviar:"
+                : "Vou enviar para " + s.endereco + ", que precisa estar privado:";
+        var meio = new VBox(10, paragrafo(destino), rolagem);
+        if (!ficam.isEmpty()) meio.getChildren().add(paragrafo("Fica só aqui: " + String.join(", ", ficam)));
+        if (s.endereco == null) meio.getChildren().add(paragrafo("Nome do repositório:"));
+
+        perguntar(new Pergunta("Primeiro envio para o GitHub", meio, s.endereco == null ? "Nome do repositório" : null,
+                nomeTentado != null ? nomeTentado : nomeDeRepositorio(nome(pasta.raiz())), "Enviar", nome -> {
+                    fecharPergunta();
+                    if (s.endereco != null) {
+                        subir(github, s.conta, vao);
+                        return null;
+                    }
+                    esperar("Criando o repositório…", () -> {
+                        github.criar(s.conta, nome);
+                        return nome;
+                    }, criado -> subir(github, s.conta, vao), motivo -> confirmarEnvio(github, s, nome, motivo));
+                    return null;
+                }, this::fecharPergunta));
+        if (problema != null) pergunta.mostrarErro(problema);
+    }
+
+    /** O começo do texto de um cartão, para se saber qual é, ou o que é o arquivo. */
+    private String resumo(String nome) throws IOException {
+        String o = switch (nome) {
+            case Leiame.ARQUIVO -> "os textos e a imagem, feito na hora";
+            case Leiame.IMAGEM -> "a imagem do quadro";
+            case "desenho.svg" -> "os desenhos";
+            case "posicoes.properties" -> "o lugar e o tamanho dos cartões";
+            case ".gitignore" -> "deixa a lixeira e outros arquivos de fora";
+            default -> pasta.ler(nome).strip().lines().findFirst().orElse("(vazio)");
+        };
+        return " — " + (o.length() > 50 ? o.substring(0, 50) + "…" : o);
+    }
+
+    /** O nome do quadro só com o que o GitHub aceita: "Física 2" vira "fisica-2". */
+    static String nomeDeRepositorio(String nome) {
+        String s = Normalizer.normalize(nome, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase()
+                .replaceAll("[^a-z0-9._-]+", "-").replaceAll("^[-.]+|[-.]+$", "");
+        return s.isEmpty() ? "quadro" : s.substring(0, Math.min(100, s.length()));
+    }
+
+    /** Atualiza o README e envia. No primeiro envio, aprovados é a lista que foi confirmada. */
+    private void subir(GitHub github, GitHub.Conta conta, TreeSet<String> aprovados) {
+        try {
+            // Um README que já era da pessoa vai como está.
+            if (pasta.impedeLeiame() == null) {
+                pasta.escreverLeiame(Leiame.montar(nome(pasta.raiz()), quadro.trechos()), png());
+            }
+        } catch (IOException e) {
+            naoEnviou("Não consegui fazer o README do quadro.");
+            return;
+        }
+        esperar("Enviando para o GitHub…", () -> {
+            if (aprovados != null) github.exigirPrivado();
+            return github.enviar(conta, aprovados) ? github.endereco() : null;
+        }, endereco -> {
+            if (endereco == null) avisar("O GitHub já está com tudo", false);
+            else if (aprovados != null) recado("Enviado", "O quadro está no GitHub, em um repositório privado:\n" + endereco);
+            else avisar("Enviado para " + endereco.replaceFirst("^https://", ""), false);
+        }, this::naoEnviou);
+    }
+
+    private void puxar() {
+        quadro.requestFocus();
+        if (!quadro.salvar()) return;
+        var github = new GitHub(pasta.raiz());
+        Path separada = estante.livre(nome(pasta.raiz()) + " (do GitHub)");
+        esperar("Puxando do GitHub…", () -> {
+            github.conferirPasta();
+            if (github.endereco() == null) throw new GitHub.Falha("Este quadro ainda não está no GitHub. Envie primeiro.");
+            return github.puxar(GitHub.conta(), separada);
+        }, feito -> {
+            switch (feito) {
+                case NADA -> avisar("Nada novo no GitHub", false);
+                case ATUALIZADO -> {
+                    abrir(pasta.raiz());
+                    avisar("Quadro atualizado com o que estava no GitHub", false);
+                }
+                case SEPARADO -> {
+                    listarQuadros();
+                    recado("O quadro mudou aqui e no GitHub", "Este continua como está. A versão do GitHub virou o quadro “"
+                            + separada.getFileName() + "”, na lista do menu.\n\nJunte aqui o que quiser dela: "
+                            + "o próximo envio leva este quadro.");
+                }
+            }
+        }, motivo -> recado("Não puxei do GitHub", motivo));
     }
 
     private byte[] png() throws IOException {

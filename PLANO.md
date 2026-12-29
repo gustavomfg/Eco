@@ -13,9 +13,9 @@ Uma etapa por vez, vista rodando antes da próxima.
    - [x] Seta que gruda em cartões e formas e acompanha quando eles se movem
    - [x] Redimensionar cartões
 4. [x] Vários quadros
-5. [ ] README e GitHub
+5. [x] README e GitHub
    - [x] Exportar como README (textos + imagem)
-   - [ ] Enviar/puxar do GitHub (repo privado por padrão)
+   - [x] Enviar/puxar do GitHub (repo privado por padrão)
 6. [ ] IA: perguntar sobre os cartões selecionados, mostrando a fonte.
    Provedor trocável (Gemini primeiro); chave fora do repo
 7. [ ] Depois: compartilhar no Discord

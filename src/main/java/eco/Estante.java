@@ -31,6 +31,13 @@ final class Estante {
         return raiz.equals(quadro.getParent());
     }
 
+    /** Uma pasta que ainda não existe, com este nome ou com um número depois. */
+    Path livre(String nome) {
+        Path p = raiz.resolve(nome);
+        for (int n = 2; Files.exists(p, LinkOption.NOFOLLOW_LINKS); n++) p = raiz.resolve(nome + " " + n);
+        return p;
+    }
+
     /** O que impede este nome de ser usado em um quadro novo, ou null se ele serve. */
     String problema(String nome) {
         if (nome.isEmpty()) return "Escreva um nome";

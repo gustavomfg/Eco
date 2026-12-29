@@ -41,7 +41,17 @@ Precisa de Java 27.
 | Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |
 | Exportar imagem (PNG) | menu, ou `Ctrl+Shift+E` |
 | Exportar como README | menu, ou `Ctrl+Shift+R`: cria `README.md` e `quadro.png` na pasta do quadro |
+| Enviar e puxar do GitHub | menu; veja abaixo |
 | Tema e fundo | menu |
+
+## GitHub
+
+Precisa do `git` e do [`gh`](https://cli.github.com), com o login feito por `gh auth login`. O Eco não lê nem
+guarda a senha: quem fala com o GitHub é o `gh`.
+
+- Cada quadro tem o próprio repositório, criado **privado**. Antes do primeiro envio, o Eco mostra o que vai subir.
+- Só sobem os cartões, os desenhos, as posições, o README e a imagem. A `lixeira` e qualquer outro arquivo ficam de fora.
+- Se o quadro mudou aqui e no GitHub, puxar deixa o daqui como está e traz a outra versão como um quadro separado.
 
 ## Onde fica
 
