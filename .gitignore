@@ -1,5 +1,27 @@
+# Compilação e registros
 target/
+*.class
+*.log
+hs_err_pid*
+
+# Editores e sistema
 .idea/
+*.iml
 .vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+*~
+
+# Segredos e configuração pessoal: nunca sobem
 *.env
 .env*
+*.key
+*.pem
+*.p12
+*.jks
+credentials*.json
+eco.properties
+.claude/
+.mcp.json
