@@ -29,12 +29,12 @@ Precisa de Java 27.
 | Voltar à seleção | `V` ou `Esc` |
 | Retângulo e seta | `R` ou `A`, e arrastar |
 | Espessura e ponta | barra que aparece ao desenhar ou com um desenho selecionado |
-| Redimensionar um desenho | clicar nele e puxar um canto ou lado; `Shift` no canto mantém a proporção |
+| Redimensionar um cartão ou desenho | clicar nele e puxar um canto ou lado; `Shift` no canto mantém a proporção |
 | Mudar uma seta | clicar nela e arrastar a bolinha de uma ponta; `Shift` trava o ângulo |
 | Ligar com uma seta | soltar a ponta em cima de um cartão ou desenho: ela gruda e acompanha; `Ctrl` não deixa grudar |
 | Texto solto | `T` e clicar; `Esc` ou clicar fora termina, dois cliques editam |
 | Mover ou apagar um desenho | na seleção: arrastar pela linha, ou clicar e `Delete` |
-| Desfazer | `Ctrl+Z` fora do texto (desenhos e cartões apagados) |
+| Desfazer | `Ctrl+Z` fora do texto (desenhar, mover, redimensionar, apagar) |
 | Abrir outra pasta como quadro | menu `☰`, ou `Ctrl+O` |
 | Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |
 | Exportar imagem (PNG) | menu, ou `Ctrl+Shift+E` |
@@ -42,7 +42,7 @@ Precisa de Java 27.
 
 ## Onde fica
 
-Em `~/Eco/meu-quadro`, ou na pasta que você abrir, salvo sozinho: um `.md` por cartão e as posições em
+Em `~/Eco/meu-quadro`, ou na pasta que você abrir, salvo sozinho: um `.md` por cartão e as posições e tamanhos em
 `posicoes.properties`. Os desenhos ficam em `desenho.svg`. Os cartões que você apaga vão para a pasta `lixeira`, ali dentro.
 
 O último quadro, o tema e o fundo ficam em `~/.config/eco/eco.properties`.

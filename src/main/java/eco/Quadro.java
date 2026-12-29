@@ -60,7 +60,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     private final Rectangle realce = new Rectangle();
     private final Pane mundo = new Pane(cartoes, formas, realce, moldura, pontas);
     private final ChangeListener<Node> foco = (o, antes, agora) -> {
-        Forma escolhida = agora instanceof Forma f && formas().contains(f) ? f : null;
+        Alvo escolhida = dono(agora);
         moldura.envolver(escolhida);
         pontas.mostrar(escolhida instanceof Seta s ? s : null);
     };
@@ -203,7 +203,8 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
                 semLugar++;
             }
             try {
-                adicionar(nome, pasta.ler(nome), p[0], p[1]);
+                Cartao c = adicionar(nome, pasta.ler(nome), p[0], p[1]);
+                if (p.length == 4) c.tamanho(p[2], p[3]);
             } catch (IOException e) {
                 avisar.accept("Não consegui ler " + nome);
             }
@@ -360,11 +361,36 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         });
     }
 
-    private void redimensionou(Forma f, Runnable voltar) {
-        desenhoMudou();
+    /** O cartão ou desenho a que o foco pertence. Escrevendo num cartão, é ele; editando um texto solto, nenhum. */
+    private Alvo dono(Node foco) {
+        if (foco instanceof Forma f) return formas().contains(f) ? f : null;
+        for (Node n = foco; n != null; n = n.getParent()) {
+            if (n instanceof Cartao c) return cartoes().contains(c) ? c : null;
+        }
+        return null;
+    }
+
+    private void redimensionou(Alvo a, Runnable voltar) {
+        guardar(a);
+        // Com o cursor ainda no texto, o Ctrl+Z desfaria a digitação em vez do tamanho.
+        if (a instanceof Cartao c) c.requestFocus();
         desfazer.push(() -> {
             voltar.run();
-            desenhoMudou();
+            guardar(a);
+            return true;
+        });
+    }
+
+    private void guardar(Alvo a) {
+        if (a instanceof Cartao c) guardarPosicao(c);
+        else desenhoMudou();
+    }
+
+    private void moveu(Cartao c, double x, double y) {
+        guardarPosicao(c);
+        desfazer.push(() -> {
+            c.relocate(x, y);
+            guardarPosicao(c);
             return true;
         });
     }
@@ -461,7 +487,7 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
 
     private Cartao adicionar(String nome, String texto, double x, double y) {
         var ref = new Cartao[1];
-        var c = new Cartao(nome, texto, x, y, () -> guardarPosicao(ref[0]), () -> apagar(ref[0]));
+        var c = new Cartao(nome, texto, x, y, (deX, deY) -> moveu(ref[0], deX, deY), () -> apagar(ref[0]));
         ref[0] = c;
         c.texto.textProperty().addListener((o, antes, depois) -> {
             c.alterado = true;
@@ -491,7 +517,8 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
 
     private void guardarPosicao(Cartao c) {
         try {
-            pasta.guardarPosicao(c.nome, c.getLayoutX(), c.getLayoutY());
+            Bounds b = c.caixa();
+            pasta.guardarPosicao(c.nome, b.getMinX(), b.getMinY(), b.getWidth(), b.getHeight());
         } catch (IOException e) {
             avisar.accept("Não consegui salvar a posição do cartão");
         }

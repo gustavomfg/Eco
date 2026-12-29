@@ -103,11 +103,6 @@ abstract class Forma extends Group implements Alvo {
         return "#" + getId();
     }
 
-    /** Começa a redimensionar, ou devolve null se a forma não se redimensiona. */
-    Ajuste ajuste() {
-        return null;
-    }
-
     @Override
     public double folga() {
         return pincel.get().largura() / 2;

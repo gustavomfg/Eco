@@ -79,7 +79,7 @@ final class Texto extends Forma {
     }
 
     @Override
-    Ajuste ajuste() {
+    public Ajuste ajuste() {
         double antes = letra, altura = caixa().getHeight();
         return new Ajuste() {
             @Override

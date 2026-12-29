@@ -18,21 +18,29 @@ import javafx.scene.layout.VBox;
 /** Um cartão do quadro: a barra (arrastar, apagar) e o texto. */
 final class Cartao extends VBox implements Alvo {
 
-    static final double LARGURA = 260;
-    static final double ALTURA = 170;
+    /** O tamanho com que um cartão nasce, e até onde ele encolhe. */
+    static final double LARGURA = 260, ALTURA = 170;
+    private static final double MENOR_LARGURA = 120, MENOR_ALTURA = 70, MAIOR = 5000;
 
     /** O arquivo. Só muda se o cartão volta da lixeira e o nome antigo já foi reusado. */
     String nome;
     final TextArea texto = new TextArea();
     boolean alterado;
 
-    private double pegaX, pegaY;
+    private double largura, altura;
+    private double pegaX, pegaY, antesX, antesY;
     private boolean arrastou;
 
-    Cartao(String nome, String conteudo, double x, double y, Runnable aoMover, Runnable aoApagar) {
+    /** Recebe onde o cartão estava antes. */
+    interface AoMover {
+        void moveu(double antesX, double antesY);
+    }
+
+    Cartao(String nome, String conteudo, double x, double y, AoMover aoMover, Runnable aoApagar) {
         this.nome = nome;
         getStyleClass().add("cartao");
-        setPrefSize(LARGURA, ALTURA);
+        setMinSize(MENOR_LARGURA, MENOR_ALTURA);
+        tamanho(LARGURA, ALTURA);
         relocate(x, y);
         setFocusTraversable(true);
 
@@ -49,7 +57,7 @@ final class Cartao extends VBox implements Alvo {
         barra.setOnMousePressed(this::pegar);
         barra.setOnMouseDragged(this::arrastar);
         barra.setOnMouseReleased(e -> {
-            if (arrastou) aoMover.run();
+            if (arrastou) aoMover.moveu(antesX, antesY);
             arrastou = false;
             e.consume();
         });
@@ -79,7 +87,35 @@ final class Cartao extends VBox implements Alvo {
 
     @Override
     public Bounds caixa() {
-        return new BoundingBox(getLayoutX(), getLayoutY(), LARGURA, ALTURA);
+        return new BoundingBox(getLayoutX(), getLayoutY(), largura, altura);
+    }
+
+    void tamanho(double novaLargura, double novaAltura) {
+        largura = Math.clamp(novaLargura, MENOR_LARGURA, MAIOR);
+        altura = Math.clamp(novaAltura, MENOR_ALTURA, MAIOR);
+        setPrefSize(largura, altura);
+        resize(largura, altura); // já, sem esperar o próximo quadro: as setas grudadas vão junto
+    }
+
+    @Override
+    public Ajuste ajuste() {
+        return new Ajuste() {
+            @Override
+            public void caber(Bounds c) {
+                relocate(c.getMinX(), c.getMinY());
+                tamanho(c.getWidth(), c.getHeight());
+            }
+
+            @Override
+            public double larguraMinima() {
+                return MENOR_LARGURA;
+            }
+
+            @Override
+            public double alturaMinima() {
+                return MENOR_ALTURA;
+            }
+        };
     }
 
     @Override
@@ -103,6 +139,8 @@ final class Cartao extends VBox implements Alvo {
         var p = getParent().sceneToLocal(e.getSceneX(), e.getSceneY());
         pegaX = p.getX() - getLayoutX();
         pegaY = p.getY() - getLayoutY();
+        antesX = getLayoutX();
+        antesY = getLayoutY();
         e.consume();
     }
 

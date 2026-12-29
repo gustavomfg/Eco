@@ -4,14 +4,14 @@ Uma etapa por vez, vista rodando antes da próxima.
 
 1. [x] Apagar cartão, com lixeira na pasta do quadro
 2. [x] Menu: abrir, salvar, exportar imagem, tema claro/escuro, fundo
-3. [ ] Desenho
+3. [x] Desenho
    - [x] Lápis
    - [x] Formas: retângulo, seta e texto
    - [x] Escolher a espessura e o tipo de ponta do traço, como no Paint
    - [x] Redimensionar formas
    - [x] Mover as pontas da seta
    - [x] Seta que gruda em cartões e formas e acompanha quando eles se movem
-   - [ ] Redimensionar cartões
+   - [x] Redimensionar cartões
 4. [ ] Vários quadros
 5. [ ] Exportar como README (textos + imagem) e enviar/puxar do GitHub
    (repo privado por padrão)

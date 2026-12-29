@@ -1,10 +1,11 @@
 package eco;
 
+import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Parent;
 
-/** Algo em que uma seta pode grudar: um cartão ou uma forma. */
+/** Algo que está no quadro, um cartão ou uma forma: a seta gruda nele e a moldura o redimensiona. */
 interface Alvo {
 
     /** Espaço entre a ponta da seta e a borda do alvo. */
@@ -18,6 +19,14 @@ interface Alvo {
 
     /** Todo Node já tem: null quer dizer que saiu do quadro. */
     Parent getParent();
+
+    /** Todo Node já tem: avisa quando muda de lugar ou de tamanho. */
+    ReadOnlyObjectProperty<Bounds> boundsInParentProperty();
+
+    /** Começa a redimensionar, ou devolve null se o tamanho não muda assim. */
+    default Ajuste ajuste() {
+        return null;
+    }
 
     /** Quanto a linha do alvo passa da caixa. */
     default double folga() {

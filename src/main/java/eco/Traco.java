@@ -88,7 +88,7 @@ final class Traco extends Forma {
     }
 
     @Override
-    Ajuste ajuste() {
+    public Ajuste ajuste() {
         var antes = List.copyOf(pontos);
         Bounds de = caixa();
         double origemX = de.getMinX() - getLayoutX(), origemY = de.getMinY() - getLayoutY();

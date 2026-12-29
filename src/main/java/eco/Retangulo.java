@@ -43,7 +43,7 @@ final class Retangulo extends Forma {
     }
 
     @Override
-    Ajuste ajuste() {
+    public Ajuste ajuste() {
         return c -> {
             linha.setX(c.getMinX() - getLayoutX());
             linha.setY(c.getMinY() - getLayoutY());

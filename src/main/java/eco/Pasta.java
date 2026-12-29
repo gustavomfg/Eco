@@ -70,20 +70,23 @@ final class Pasta {
         Files.move(temporario, raiz.resolve(nome), StandardCopyOption.REPLACE_EXISTING);
     }
 
-    /** Posição salva como {x, y}, ou null se não houver uma válida. */
+    /** Posição salva como {x, y}, ou {x, y, largura, altura} se o tamanho também foi, ou null se não houver. */
     double[] posicao(String nome) {
         String[] partes = posicoes.getProperty(nome, "").split(",");
         try {
-            double x = Double.parseDouble(partes[0]);
-            double y = Double.parseDouble(partes[1]);
-            return Double.isFinite(x) && Double.isFinite(y) ? new double[] {x, y} : null;
+            double[] n = new double[partes.length >= 4 ? 4 : 2];
+            for (int i = 0; i < n.length; i++) {
+                n[i] = Double.parseDouble(partes[i]);
+                if (!Double.isFinite(n[i])) return null;
+            }
+            return n;
         } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
             return null;
         }
     }
 
-    void guardarPosicao(String nome, double x, double y) throws IOException {
-        posicoes.setProperty(nome, x + "," + y);
+    void guardarPosicao(String nome, double x, double y, double largura, double altura) throws IOException {
+        posicoes.setProperty(nome, x + "," + y + "," + largura + "," + altura);
         gravarPosicoes();
     }
 
@@ -115,7 +118,7 @@ final class Pasta {
     private void gravarPosicoes() throws IOException {
         Path temporario = raiz.resolve(".posicoes.tmp");
         try (var escritor = Files.newBufferedWriter(temporario)) {
-            posicoes.store(escritor, "Posição dos cartões");
+            posicoes.store(escritor, "Posição e tamanho dos cartões: x,y,largura,altura");
         }
         Files.move(temporario, arquivoPosicoes, StandardCopyOption.REPLACE_EXISTING);
     }

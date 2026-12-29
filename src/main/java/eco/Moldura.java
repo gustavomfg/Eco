@@ -16,7 +16,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
-/** A moldura do desenho selecionado: puxar um canto ou um lado redimensiona. */
+/** A moldura do cartão ou desenho selecionado: puxar um canto ou um lado redimensiona. */
 final class Moldura extends Group {
 
     /** Medidas em pixels da tela, iguais em qualquer zoom. */
@@ -69,10 +69,11 @@ final class Moldura extends Group {
         /** A caixa com este canto ou lado deslocado; o oposto fica parado. */
         private Bounds nova(Point2D d, boolean igual) {
             double w0 = original.getWidth(), h0 = original.getHeight();
-            double minimo = MINIMO / zoom.get();
+            double minimoW = Math.max(MINIMO / zoom.get(), ajuste.larguraMinima());
+            double minimoH = Math.max(MINIMO / zoom.get(), ajuste.alturaMinima());
             // Um traço reto não tem o que esticar na direção em que é fino.
-            double w = dx == 0 || w0 < 1 ? w0 : Math.max(Math.min(w0, minimo), w0 + dx * d.getX());
-            double h = dy == 0 || h0 < 1 ? h0 : Math.max(Math.min(h0, minimo), h0 + dy * d.getY());
+            double w = dx == 0 || w0 < 1 ? w0 : Math.max(Math.min(w0, minimoW), w0 + dx * d.getX());
+            double h = dy == 0 || h0 < 1 ? h0 : Math.max(Math.min(h0, minimoH), h0 + dy * d.getY());
             if (igual) {
                 double escala = Math.max(w0 < 1 ? 0 : w / w0, h0 < 1 ? 0 : h / h0);
                 escala = ajuste.limitar(escala);
@@ -85,18 +86,18 @@ final class Moldura extends Group {
     }
 
     private final ObservableDoubleValue zoom;
-    private final BiConsumer<Forma, Runnable> aoRedimensionar;
+    private final BiConsumer<Alvo, Runnable> aoRedimensionar;
     private final Rectangle borda = new Rectangle();
     private final List<Alca> alcas = new ArrayList<>();
     private final ChangeListener<Bounds> mudou = (o, antes, agora) -> posicionar();
 
-    private Forma forma;
+    private Alvo forma;
     private Ajuste ajuste;
     private Bounds original;
     private Point2D pega;
 
     /** aoRedimensionar recebe a forma e como desfazer. */
-    Moldura(ObservableDoubleValue zoom, BiConsumer<Forma, Runnable> aoRedimensionar) {
+    Moldura(ObservableDoubleValue zoom, BiConsumer<Alvo, Runnable> aoRedimensionar) {
         this.zoom = zoom;
         this.aoRedimensionar = aoRedimensionar;
         borda.getStyleClass().add("moldura");
@@ -118,7 +119,7 @@ final class Moldura extends Group {
     }
 
     /** Envolve esta forma. Some com null ou com uma forma que não se redimensiona. */
-    void envolver(Forma nova) {
+    void envolver(Alvo nova) {
         if (forma != null) forma.boundsInParentProperty().removeListener(mudou);
         ajuste = null;
         Ajuste possivel = nova == null ? null : nova.ajuste();
