@@ -39,6 +39,7 @@ Precisa de Java 27.
 | Desfazer | `Ctrl+Z` fora do texto (desenhar, mover, redimensionar, apagar) |
 | Trocar de quadro | menu `☰`: a lista de quadros fica no começo |
 | Trocar de quadro | menu, ou `Ctrl+1` a `Ctrl+9`, na ordem da lista do menu |
+| Mandar a seleção para outro quadro | menu, ou `Ctrl+Shift+1` a `Ctrl+Shift+9`; `Ctrl+Z` traz de volta |
 | Criar ou renomear um quadro | menu, ou `Ctrl+N` e `F2` |
 | Abrir outra pasta como quadro | menu `☰`, ou `Ctrl+O` |
 | Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |

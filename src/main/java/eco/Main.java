@@ -8,7 +8,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
@@ -76,6 +78,9 @@ public class Main extends Application {
     /** A última resposta guardada e o cartão dela, para não guardar duas vezes. */
     private Consulta.Resposta guardada;
     private Cartao cartaoGuardado;
+    /** O que foi mandado para cada quadro e ainda não foi visto lá. */
+    private final Map<Path, List<String>> chegaram = new HashMap<>();
+    private final Menu mandar = new Menu("Mandar seleção para");
     /** A prévia do Discord, se está aberta. */
     private PainelDiscord previa;
     private final Button abrirPerguntas = new Button("Perguntar");
@@ -176,7 +181,7 @@ public class Main extends Application {
         renomear = item("Renomear quadro…", "F2", this::perguntarRenomear);
         menu.getItems().setAll(
                 new SeparatorMenuItem(),
-                item("Novo quadro…", "Shortcut+N", this::perguntarNovo), renomear,
+                item("Novo quadro…", "Shortcut+N", this::perguntarNovo), renomear, mandar,
                 new SeparatorMenuItem(),
                 item("Abrir outra pasta…", "Shortcut+O", this::escolherQuadro),
                 item("Salvar", "Shortcut+S", this::salvar),
@@ -203,15 +208,22 @@ public class Main extends Application {
         if (quadros.equals(listados) && aberto.equals(marcado)) return;
         var grupo = new ToggleGroup();
         var itens = new ArrayList<MenuItem>();
+        var destinos = new ArrayList<MenuItem>();
         for (Path q : quadros) {
             var i = opcao(nome(q), grupo, q.equals(aberto), () -> irPara(q));
             int n = daEstante.indexOf(q) + 1; // o de outro lugar fica sem número, para não mudar o dos outros
             if (n >= 1 && n <= 9) i.setAccelerator(KeyCombination.valueOf("Shortcut+" + n));
             i.setMnemonicParsing(false); // um _ no nome não é atalho
             itens.add(i);
+            if (q.equals(aberto)) continue;
+            var m = item(nome(q), n >= 1 && n <= 9 ? "Shortcut+Shift+" + n : null, () -> mandar(q));
+            m.setMnemonicParsing(false);
+            destinos.add(m);
         }
         menu.getItems().remove(0, listados.size());
         menu.getItems().addAll(0, itens);
+        mandar.getItems().setAll(destinos);
+        mandar.setDisable(destinos.isEmpty());
         listados = quadros;
         marcado = aberto;
         renomear.setDisable(!estante.tem(aberto)); // fora de ~/Eco a pasta pode ser de outra coisa
@@ -219,19 +231,36 @@ public class Main extends Application {
 
     private void irPara(Path q) {
         if (!q.equals(pasta.raiz())) {
-            if (Files.isDirectory(q)) {
+            if (existe(q)) {
                 abrir(q);
                 if (q.equals(pasta.raiz())) avisar(nome(q), false); // nem toda janela mostra o título
-            } else {
-                // Apagado ou renomeado por fora depois que a lista foi feita: abrir criaria um vazio no lugar.
-                listarQuadros();
-                avisar("O quadro “" + nome(q) + "” não está mais em " + estante.raiz, false);
             }
         }
         // O atalho desmarca o item se ele já estava marcado, e abrir pode ter falhado.
         for (int i = 0; i < listados.size(); i++) {
             ((RadioMenuItem) menu.getItems().get(i)).setSelected(listados.get(i).equals(pasta.raiz()));
         }
+    }
+
+    /** Um quadro apagado ou renomeado por fora depois que a lista foi feita: usá-lo criaria um vazio no lugar. */
+    private boolean existe(Path q) {
+        if (Files.isDirectory(q)) return true;
+        listarQuadros();
+        avisar("O quadro “" + nome(q) + "” não está mais em " + estante.raiz, false);
+        return false;
+    }
+
+    private void mandar(Path q) {
+        if (!existe(q)) return;
+        if (quadro.selecionados().isEmpty()) {
+            avisar("Selecione antes o que quer mandar para “" + nome(q) + "”", false);
+            return;
+        }
+        List<String> foram = quadro.mandar(q);
+        if (foram == null) return;
+        var todos = new ArrayList<>(chegaram.getOrDefault(q, List.of()));
+        todos.addAll(foram);
+        chegaram.put(q, todos);
     }
 
     private static String nome(Path quadro) {
@@ -396,6 +425,12 @@ public class Main extends Application {
             mostrar(outra);
             preferencias.guardar("quadro", pasta.raiz().toString());
             quadro.requestFocus();
+            List<String> novos = chegaram.remove(pasta.raiz());
+            if (novos != null) {
+                raiz.applyCss();
+                raiz.layout(); // sem o tamanho da janela, a câmera não saberia onde é o meio
+                quadro.mostrarItens(novos, perguntas.isVisible() ? PainelPerguntas.LARGURA : 0);
+            }
         } catch (IOException | IllegalArgumentException e) {
             avisar("Não consegui abrir " + outra, false);
         }
