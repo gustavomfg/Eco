@@ -38,6 +38,7 @@ Precisa de Java 27.
 | Mover ou apagar um desenho | na seleção: arrastar pela linha, ou clicar e `Delete` |
 | Desfazer | `Ctrl+Z` fora do texto (desenhar, mover, redimensionar, apagar) |
 | Trocar de quadro | menu `☰`: a lista de quadros fica no começo |
+| Trocar de quadro | menu, ou `Ctrl+1` a `Ctrl+9`, na ordem da lista do menu |
 | Criar ou renomear um quadro | menu, ou `Ctrl+N` e `F2` |
 | Abrir outra pasta como quadro | menu `☰`, ou `Ctrl+O` |
 | Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |

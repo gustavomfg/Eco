@@ -30,7 +30,7 @@ Uma etapa por vez, vista rodando antes da próxima.
 
 ## Depois das etapas principais
 
-- [ ] Trocar de quadro com `Ctrl+1` a `Ctrl+9`
+- [x] Trocar de quadro com `Ctrl+1` a `Ctrl+9`
 - [ ] Mandar a seleção para outro quadro com `Ctrl+Shift+1` a `Ctrl+Shift+9`
 - [ ] Atalhos editáveis pelo usuário
 - [ ] Apagar quadro, mandando para uma lixeira

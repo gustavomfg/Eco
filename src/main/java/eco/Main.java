@@ -197,15 +197,16 @@ public class Main extends Application {
     /** Refaz a lista de quadros no começo do menu, com o aberto marcado. */
     private void listarQuadros() {
         Path aberto = pasta.raiz();
-        var quadros = new ArrayList<>(estante.quadros());
+        var daEstante = estante.quadros();
+        var quadros = new ArrayList<>(daEstante);
         if (!quadros.contains(aberto)) quadros.addFirst(aberto); // aberto de outro lugar
         if (quadros.equals(listados) && aberto.equals(marcado)) return;
         var grupo = new ToggleGroup();
         var itens = new ArrayList<MenuItem>();
         for (Path q : quadros) {
-            var i = opcao(nome(q), grupo, q.equals(aberto), () -> {
-                if (!q.equals(pasta.raiz())) abrir(q);
-            });
+            var i = opcao(nome(q), grupo, q.equals(aberto), () -> irPara(q));
+            int n = daEstante.indexOf(q) + 1; // o de outro lugar fica sem número, para não mudar o dos outros
+            if (n >= 1 && n <= 9) i.setAccelerator(KeyCombination.valueOf("Shortcut+" + n));
             i.setMnemonicParsing(false); // um _ no nome não é atalho
             itens.add(i);
         }
@@ -214,6 +215,23 @@ public class Main extends Application {
         listados = quadros;
         marcado = aberto;
         renomear.setDisable(!estante.tem(aberto)); // fora de ~/Eco a pasta pode ser de outra coisa
+    }
+
+    private void irPara(Path q) {
+        if (!q.equals(pasta.raiz())) {
+            if (Files.isDirectory(q)) {
+                abrir(q);
+                if (q.equals(pasta.raiz())) avisar(nome(q), false); // nem toda janela mostra o título
+            } else {
+                // Apagado ou renomeado por fora depois que a lista foi feita: abrir criaria um vazio no lugar.
+                listarQuadros();
+                avisar("O quadro “" + nome(q) + "” não está mais em " + estante.raiz, false);
+            }
+        }
+        // O atalho desmarca o item se ele já estava marcado, e abrir pode ter falhado.
+        for (int i = 0; i < listados.size(); i++) {
+            ((RadioMenuItem) menu.getItems().get(i)).setSelected(listados.get(i).equals(pasta.raiz()));
+        }
     }
 
     private static String nome(Path quadro) {
