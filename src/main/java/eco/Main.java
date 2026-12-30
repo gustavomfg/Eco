@@ -84,6 +84,8 @@ public class Main extends Application {
     private Cartao cartaoGuardado;
     /** O que foi mandado para cada quadro e ainda não foi visto lá. */
     private final Map<Path, List<String>> chegaram = new HashMap<>();
+    private final Menu apagados = new Menu("Quadros apagados");
+    private MenuItem apagarQuadro;
     private final Menu mandar = new Menu("Mandar seleção para");
     /** A prévia do Discord, se está aberta. */
     private PainelDiscord previa;
@@ -183,9 +185,10 @@ public class Main extends Application {
         }
 
         renomear = item("Renomear quadro…", Atalhos.Acao.RENOMEAR, this::perguntarRenomear);
+        apagarQuadro = item("Apagar quadro…", this::perguntarApagar);
         menu.getItems().setAll(
                 new SeparatorMenuItem(),
-                item("Novo quadro…", Atalhos.Acao.NOVO, this::perguntarNovo), renomear, mandar,
+                item("Novo quadro…", Atalhos.Acao.NOVO, this::perguntarNovo), renomear, mandar, apagarQuadro, apagados,
                 new SeparatorMenuItem(),
                 item("Abrir outra pasta…", Atalhos.Acao.ABRIR, this::escolherQuadro),
                 item("Salvar", Atalhos.Acao.SALVAR, this::salvar),
@@ -201,7 +204,10 @@ public class Main extends Application {
         aplicarAtalhos();
         menu.getStyleClass().add("botao-menu");
         menu.setFocusTraversable(false);
-        menu.setOnShowing(e -> listarQuadros()); // as pastas podem ter mudado por fora
+        menu.setOnShowing(e -> { // as pastas podem ter mudado por fora
+            listarQuadros();
+            listarApagados();
+        });
     }
 
     /** Refaz a lista de quadros no começo do menu, com o aberto marcado. */
@@ -233,6 +239,76 @@ public class Main extends Application {
         listados = quadros;
         marcado = aberto;
         renomear.setDisable(!estante.tem(aberto)); // fora de ~/Eco a pasta pode ser de outra coisa
+        apagarQuadro.setDisable(!estante.tem(aberto));
+    }
+
+    private void listarApagados() {
+        var itens = new ArrayList<MenuItem>();
+        for (var a : estante.apagados()) {
+            var i = item(a.nome() + "  (" + a.quando() + ")", () -> restaurar(a));
+            i.setMnemonicParsing(false);
+            itens.add(i);
+        }
+        apagados.getItems().setAll(itens);
+        apagados.setDisable(itens.isEmpty());
+    }
+
+    private void perguntarApagar() {
+        if (!estante.tem(pasta.raiz())) return;
+        int cartoes = quadro.cartoes().size(), desenhos = quadro.formas().size();
+        perguntar(new Pergunta("Apagar “" + nome(pasta.raiz()) + "”?", paragrafo("O quadro tem "
+                + (cartoes == 1 ? "1 cartão" : cartoes + " cartões") + " e "
+                + (desenhos == 1 ? "1 desenho" : desenhos + " desenhos") + """
+                .
+
+                Ele vai inteiro para a lixeira, e dá para trazer de volta no menu, em “Quadros apagados”. Se ele foi \
+                enviado ao GitHub, o que está lá não muda."""), null, "", "Apagar", x -> apagarQuadro(),
+                this::fecharPergunta));
+    }
+
+    /** Manda o quadro aberto para a lixeira e abre o vizinho dele. Devolve o problema, ou null. */
+    String apagarQuadro() {
+        Path este = pasta.raiz();
+        quadro.requestFocus(); // termina um texto em edição
+        if (!quadro.salvar()) return "Não consegui salvar o quadro, então não o apaguei";
+        var quadros = estante.quadros();
+        int lugar = quadros.indexOf(este);
+        Path outro = quadros.size() < 2 || lugar < 0 ? null : quadros.get(lugar > 0 ? lugar - 1 : 1);
+        Estante.Apagado foi;
+        try {
+            foi = estante.apagar(este);
+        } catch (IOException e) {
+            return "Não consegui mandar o quadro para a lixeira";
+        }
+        try {
+            mostrar(outro != null ? outro : estante.raiz.resolve("meu-quadro"));
+        } catch (IOException | IllegalArgumentException e) {
+            try {
+                Files.move(foi.pasta(), este);
+                return "Não consegui abrir outro quadro, então não apaguei este";
+            } catch (IOException pior) {
+                return "Não consegui abrir outro quadro. Este está em " + foi.pasta();
+            }
+        }
+        chegaram.remove(este);
+        preferencias.guardar("quadro", pasta.raiz().toString());
+        aoDesfazer = () -> restaurar(foi);
+        avisar("Quadro “" + foi.nome() + "” apagado", true);
+        return null;
+    }
+
+    /** Traz um quadro da lixeira e o abre. */
+    private void restaurar(Estante.Apagado a) {
+        Path volta;
+        try {
+            volta = estante.restaurar(a);
+        } catch (IOException e) {
+            avisar("Não consegui trazer “" + a.nome() + "” da lixeira", false);
+            return;
+        }
+        abrir(volta);
+        listarQuadros(); // se não abriu, ao menos aparece no menu
+        if (pasta.raiz().equals(volta)) avisar("“" + nome(volta) + "” voltou", false);
     }
 
     private void irPara(Path q) {
