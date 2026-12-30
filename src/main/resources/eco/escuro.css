@@ -1,0 +1,16 @@
+/* Só as cores: entra depois de eco.css quando o tema é escuro. */
+.root {
+    -fx-base: #2b2b33;
+    -eco-fundo: #121212;
+    -eco-cartao: #232329;
+    -eco-barra: #2e2e36;
+    -eco-borda: #41414c;
+    -eco-texto: #e6e6ec;
+    -eco-suave: #9494a3;
+    -eco-destaque: #a8a5ff;
+    -eco-foto-borda: #77778a;
+    -eco-foto-barra: #3d3d49;
+    -eco-marcado: #403e6a;
+    -eco-apagar-fundo: #4d2529;
+    -eco-apagar: #ff9b9b;
+}

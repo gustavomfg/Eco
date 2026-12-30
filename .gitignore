@@ -1,13 +1,27 @@
+# Compilação e registros
 target/
+*.class
+*.log
+hs_err_pid*
+
+# Editores e sistema
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+*~
+
+# Segredos e configuração pessoal: nunca sobem
 *.env
 .env*
-*.db
-
-# voz (etapa 6): ambiente Python e modelos baixados, ver README
-.venv/
-voz/modelos/
-
-__pycache__/
-
-# demonstração do HUD (testes/hud-demo.py): fotos, GIFs e filme gerados
-interface/demo/
+*.key
+*.pem
+*.p12
+*.jks
+credentials*.json
+eco.properties
+.claude/
+.mcp.json
