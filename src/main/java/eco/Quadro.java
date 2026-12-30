@@ -1,11 +1,16 @@
 package eco;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -22,6 +27,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextInputControl;
@@ -81,6 +87,9 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     /** Como voltar atrás em cada ação, da mais nova para a mais antiga. Cada uma diz se deu certo. */
     private final Deque<BooleanSupplier> desfazer = new ArrayDeque<>();
     private final PauseTransition salvarLogo = new PauseTransition(Duration.millis(600));
+
+    /** As teclas das ferramentas. Um quadro fora da tela não precisa. */
+    Atalhos atalhos;
 
     /** Com o que desenhar a próxima forma. */
     Pincel pincel = Pincel.PADRAO;
@@ -679,19 +688,10 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     /** Apaga o grupo de uma vez, e desfazer traz todos juntos. */
     private void apagarGrupo() {
         var voltas = new ArrayDeque<BooleanSupplier>();
-        var apagados = new ArrayList<Alvo>();
-        for (Alvo a : grupo.itens()) {
-            BooleanSupplier volta = a instanceof Cartao c ? retirar(c) : retirar((Forma) a);
-            if (volta == null) continue; // o aviso de falha já apareceu, e o cartão continua no quadro
-            voltas.push(volta);
-            apagados.add(a);
-        }
+        List<Alvo> apagados = retirarTodos(grupo.itens(), voltas);
         if (apagados.isEmpty()) return;
         BooleanSupplier todos = () -> {
-            while (!voltas.isEmpty()) {
-                if (!voltas.peek().getAsBoolean()) return false;
-                voltas.pop();
-            }
+            if (!trazerTodos(voltas)) return false;
             escolher(apagados);
             return true;
         };
@@ -701,6 +701,188 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
             aoApagar.accept(apagados.size() == 1 ? "1 item apagado" : apagados.size() + " itens apagados",
                     () -> desfazer(todos));
         }
+    }
+
+    /** Devolve os que saíram e guarda em voltas como trazer cada um, do último para o primeiro. */
+    private List<Alvo> retirarTodos(List<Alvo> itens, Deque<BooleanSupplier> voltas) {
+        var sairam = new ArrayList<Alvo>();
+        for (Alvo a : itens) {
+            BooleanSupplier volta = a instanceof Cartao c ? retirar(c) : retirar((Forma) a);
+            if (volta == null) continue; // o aviso de falha já apareceu, e o cartão continua no quadro
+            voltas.push(volta);
+            sairam.add(a);
+        }
+        return sairam;
+    }
+
+    private static boolean trazerTodos(Deque<BooleanSupplier> voltas) {
+        while (!voltas.isEmpty()) {
+            if (!voltas.peek().getAsBoolean()) return false;
+            voltas.pop();
+        }
+        return true;
+    }
+
+    /**
+     * Passa a seleção para outro quadro, que não está aberto. Grava lá antes de tirar daqui, e ou vai tudo ou não vai
+     * nada. Devolve as chaves que os itens ganharam lá, ou null se não foi.
+     */
+    List<String> mandar(Path destino) {
+        if (fazendo != null || movendo != null || antesDoLaco != null || !salvar()) return null;
+        List<Alvo> itens = comSetasEntre(selecionados());
+        String nome = destino.getFileName().toString();
+        Entrega la;
+        try {
+            var outro = new Quadro(new Pasta(destino), avisar, aoApagar);
+            try {
+                // Fora da tela, mas com o mesmo estilo: é ele que dá o tamanho dos textos, onde as setas grudam.
+                new Scene(outro).getStylesheets().setAll(getScene().getStylesheets());
+                outro.carregar();
+                outro.applyCss();
+                la = outro.receber(itens);
+            } finally {
+                outro.salvarLogo.stop(); // ele não está na tela, e já gravou o que tinha de gravar
+            }
+        } catch (IOException e) {
+            avisar.accept("Não consegui mandar para “" + nome + "”");
+            return null;
+        }
+        var voltas = new ArrayDeque<BooleanSupplier>();
+        if (retirarTodos(itens, voltas).size() < itens.size()) {
+            trazerTodos(voltas);
+            la.devolver(avisar);
+            escolher(itens);
+            return null;
+        }
+        BooleanSupplier volta = () -> {
+            if (!la.intacta()) {
+                avisar.accept("O quadro “" + nome + "” mudou depois. Traga os itens de lá");
+                return false;
+            }
+            if (!trazerTodos(voltas)) return false;
+            la.devolver(avisar);
+            escolher(itens);
+            return true;
+        };
+        desfazer.push(volta);
+        aoSelecionar.run();
+        aoApagar.accept((itens.size() == 1 ? "1 item mandado" : itens.size() + " itens mandados") + " para “" + nome + "”",
+                () -> desfazer(volta));
+        return la.chaves;
+    }
+
+    /** Estes, na ordem em que estão empilhados, com as setas que ligam dois deles. */
+    private List<Alvo> comSetasEntre(List<Alvo> escolhidos) {
+        var quais = new HashSet<>(escolhidos);
+        var todos = new ArrayList<Alvo>();
+        for (Node n : cartoes()) if (quais.contains(n)) todos.add((Alvo) n);
+        for (Node n : formas()) {
+            boolean entre = n instanceof Seta s && s.ancora(false) != null && s.ancora(true) != null
+                    && quais.contains(s.ancora(false).alvo()) && quais.contains(s.ancora(true).alvo());
+            if (entre || quais.contains(n)) todos.add((Alvo) n);
+        }
+        return todos;
+    }
+
+    /** O que chegou a um quadro: os cartões e o texto de cada um, e o desenho antes e depois. */
+    private record Entrega(Path onde, List<String> chaves, Map<String, String> textos, String antes, String depois) {
+
+        /** Se o que chegou continua lá como foi. */
+        boolean intacta() {
+            if (!Files.isDirectory(onde)) return false;
+            try {
+                var pasta = new Pasta(onde);
+                for (var t : textos.entrySet()) if (!pasta.ler(t.getKey()).equals(t.getValue())) return false;
+                return pasta.lerDesenho().equals(depois);
+            } catch (IOException e) {
+                return false;
+            }
+        }
+
+        /** Tira de lá. Se não der, os itens ficam nos dois quadros: melhor sobrar do que faltar. */
+        void devolver(Consumer<String> avisar) {
+            try {
+                var pasta = new Pasta(onde);
+                for (String nome : textos.keySet()) pasta.descartar(nome);
+                if (!antes.equals(depois)) pasta.voltarDesenho(antes);
+            } catch (IOException e) {
+                avisar.accept("Não consegui tirar tudo de “" + onde.getFileName() + "”");
+            }
+        }
+    }
+
+    /** Põe cópias destes itens de outro quadro à direita do que já há aqui, com o mesmo arranjo, e grava. */
+    private Entrega receber(List<Alvo> itens) throws IOException {
+        Bounds deles = em(itens);
+        double x = 60, y = 80;
+        if (!vazio.get()) {
+            var daqui = new ArrayList<Alvo>();
+            for (Pane camada : List.of(cartoes, formas)) for (Node n : camada.getChildren()) daqui.add((Alvo) n);
+            Bounds b = em(daqui);
+            x = b.getMaxX() + 90;
+            y = b.getMinY();
+        }
+        double dx = x - deles.getMinX(), dy = y - deles.getMinY();
+        String antes = pasta.lerDesenho();
+        var textos = new LinkedHashMap<String, String>();
+        var copias = new HashMap<Alvo, Alvo>();
+        try {
+            for (Alvo a : itens) {
+                if (!(a instanceof Cartao c)) continue;
+                String nome = pasta.nomeLivre(), texto = c.texto.getText();
+                textos.put(nome, texto);
+                pasta.escrever(nome, texto);
+                Bounds b = c.caixa();
+                pasta.guardarPosicao(nome, b.getMinX() + dx, b.getMinY() + dy, b.getWidth(), b.getHeight());
+                Cartao copia = adicionar(nome, texto, b.getMinX() + dx, b.getMinY() + dy);
+                copia.tamanho(b.getWidth(), b.getHeight());
+                copias.put(a, copia);
+            }
+            for (Alvo a : itens) {
+                if (!(a instanceof Forma f)) continue;
+                for (Forma copia : Desenho.deSvg(Desenho.paraSvg(List.of(f)))) {
+                    copia.setId(null); // o nome dela pode já existir aqui
+                    if (!(copia instanceof Seta)) copia.relocar(copia.getLayoutX() + dx, copia.getLayoutY() + dy);
+                    incluir(copia);
+                    copias.put(a, copia);
+                }
+            }
+            applyCss();
+            // As setas por último: elas grudam nas cópias. A ponta que ligava a algo que não veio fica solta.
+            for (Alvo a : itens) {
+                if (!(a instanceof Seta s) || !(copias.get(a) instanceof Seta copia)) continue;
+                var e = s.estado();
+                copia.voltar(new Seta.Estado(e.inicio().add(dx, dy), e.fim().add(dx, dy),
+                        naCopia(e.noInicio(), copias), naCopia(e.noFim(), copias)));
+            }
+            var chaves = itens.stream().map(copias::get).filter(c -> c != null).map(Alvo::chave).toList();
+            String depois = antes;
+            if (itens.stream().anyMatch(a -> a instanceof Forma)) {
+                depois = Desenho.paraSvg(formas().stream().map(n -> (Forma) n).toList());
+                pasta.escreverDesenho(depois);
+            }
+            return new Entrega(pasta.raiz(), chaves, textos, antes, depois);
+        } catch (IOException e) {
+            for (String nome : textos.keySet()) pasta.descartar(nome);
+            throw e;
+        }
+    }
+
+    private static Ancora naCopia(Ancora a, Map<Alvo, Alvo> copias) {
+        Alvo copia = a == null ? null : copias.get(a.alvo());
+        if (copia == null) return null;
+        copia.chave(); // dá nome à forma, para a ligação ser gravada
+        return new Ancora(copia, a.u(), a.v());
+    }
+
+    /** Seleciona e mostra os itens que têm estas chaves, se ainda estão aqui. */
+    void mostrarItens(List<String> chaves, double coberto) {
+        var quais = new ArrayList<Alvo>();
+        for (Node n : cartoes()) if (chaves.contains(((Alvo) n).chave())) quais.add((Alvo) n);
+        for (Node n : formas()) if (n.getId() != null && chaves.contains(((Alvo) n).chave())) quais.add((Alvo) n);
+        if (quais.isEmpty()) return;
+        enquadrar(quais, coberto);
+        escolher(quais);
     }
 
     private boolean dentro(Node n) {
@@ -981,12 +1163,10 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         e.consume();
     }
 
-    /** Só chega aqui o que o texto em edição não usou; ainda assim, digitar 0 não pode mexer no quadro. */
+    /** Só chega aqui o que o texto em edição não usou; ainda assim, digitar uma letra não pode mexer no quadro. */
     private void tecla(KeyEvent e) {
         if (e.getTarget() instanceof TextInputControl) return;
-        if (e.getCode() == KeyCode.DIGIT0 || e.getCode() == KeyCode.NUMPAD0) {
-            olhar(0, 0, 1);
-        } else if (DESFAZER.match(e)) {
+        if (DESFAZER.match(e)) {
             if (fazendo == null && movendo == null && antesDoLaco == null) desfazer(desfazer.peek());
         } else if (e.getCode() == KeyCode.ESCAPE) {
             ferramenta.set(Ferramenta.SELECIONAR);
@@ -995,8 +1175,10 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
             aoSelecionar.run();
         } else if (e.getCode() == KeyCode.DELETE || e.getCode() == KeyCode.BACK_SPACE) {
             if (!grupo.vazia() && movendo == null && antesDoLaco == null) apagarGrupo();
-        } else if (!e.isShortcutDown() && !e.isAltDown()) {
-            for (Ferramenta f : Ferramenta.values()) if (f.tecla == e.getCode()) ferramenta.set(f);
+        } else {
+            Atalhos.Acao a = atalhos.sozinha(e);
+            if (a == Atalhos.Acao.INICIO) olhar(0, 0, 1);
+            else if (a != null) ferramenta.set(a.ferramenta);
         }
     }
 }

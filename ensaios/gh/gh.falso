@@ -1,0 +1,13 @@
+#!/usr/bin/bash
+# gh de mentira: "contas" são pastas em $GHF
+echo "$*" >> $GHF/chamadas
+modo=$(</$GHF/modo)
+case "$modo" in semlogin) echo "To get started: gh auth login" >&2; exit 4;; vencido) echo "gh: Bad credentials (HTTP 401)" >&2; exit 1;; fora) echo "error connecting" >&2; exit 1;; esac
+case "$1 $2" in
+ "api user") echo "42 fulana";;
+ "repo create") n=$3; [[ " $* " == *" --private "* ]] || exit 9
+   [ -d $GHF/$n.git ] && { echo "GraphQL: Name already exists on this account" >&2; exit 1; }
+   git init -q --bare -b main $GHF/$n.git; [ "$5" = --source ] && git -C "$6" remote add origin https://github.com/$n.git; echo https://github.com/$n;;
+ "repo view") echo $(<$GHF/visibilidade);;
+ *) exit 8;;
+esac

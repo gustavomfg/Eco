@@ -124,6 +124,19 @@ final class Pasta {
         escrever(DESENHO, svg);
     }
 
+    /** Volta o desenho ao que era. Com "", ele não existia. */
+    void voltarDesenho(String antes) throws IOException {
+        if (antes.isEmpty()) Files.deleteIfExists(raiz.resolve(DESENHO));
+        else escreverDesenho(antes);
+    }
+
+    /** Apaga de vez, sem lixeira. Só para um cartão que ainda existe em outro quadro. */
+    void descartar(String nome) throws IOException {
+        Files.deleteIfExists(raiz.resolve(nome));
+        posicoes.remove(nome);
+        gravarPosicoes();
+    }
+
     /** Tira um desenho ilegível do caminho, para o próximo salvamento não passar por cima dele. */
     void separarDesenho() throws IOException {
         Files.move(raiz.resolve(DESENHO),

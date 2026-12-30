@@ -14,6 +14,9 @@ Precisa de Java 27.
 ./mvnw javafx:run
 ```
 
+Para conferir se tudo continua funcionando: `./ensaios/rodar.sh`. Leva cerca de um minuto, não abre janela e
+não mexe nos seus quadros.
+
 ## Usar
 
 | Ação | Como |
@@ -38,7 +41,10 @@ Precisa de Java 27.
 | Mover ou apagar um desenho | na seleção: arrastar pela linha, ou clicar e `Delete` |
 | Desfazer | `Ctrl+Z` fora do texto (desenhar, mover, redimensionar, apagar) |
 | Trocar de quadro | menu `☰`: a lista de quadros fica no começo |
+| Trocar de quadro | menu, ou `Ctrl+1` a `Ctrl+9`, na ordem da lista do menu |
+| Mandar a seleção para outro quadro | menu, ou `Ctrl+Shift+1` a `Ctrl+Shift+9`; `Ctrl+Z` traz de volta |
 | Criar ou renomear um quadro | menu, ou `Ctrl+N` e `F2` |
+| Apagar um quadro | menu; vai para `~/Eco/.lixeira`, e "Quadros apagados" traz de volta |
 | Abrir outra pasta como quadro | menu `☰`, ou `Ctrl+O` |
 | Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |
 | Exportar imagem (PNG) | menu, ou `Ctrl+Shift+E` |
@@ -47,6 +53,7 @@ Precisa de Java 27.
 | Enviar e puxar do GitHub | menu; veja abaixo |
 | Compartilhar no Discord | menu; veja abaixo |
 | Tema e fundo | menu |
+| Trocar os atalhos | menu, em "Atalhos…"; a tabela mostra os que vêm com o Eco |
 
 ## Perguntar à IA
 

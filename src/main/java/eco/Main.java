@@ -8,7 +8,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
@@ -54,6 +57,9 @@ public class Main extends Application {
     private static final String COFRE_DISCORD = "discord";
 
     private final Preferencias preferencias = new Preferencias();
+    private final Atalhos atalhos = new Atalhos(preferencias);
+    /** Os itens do menu que têm atalho. */
+    private final Map<Atalhos.Acao, MenuItem> comAtalho = new EnumMap<>(Atalhos.Acao.class);
     private final StackPane raiz = new StackPane();
     private final Label dica = new Label("Dois cliques para criar um cartão");
     private final Label mensagem = new Label();
@@ -76,6 +82,11 @@ public class Main extends Application {
     /** A última resposta guardada e o cartão dela, para não guardar duas vezes. */
     private Consulta.Resposta guardada;
     private Cartao cartaoGuardado;
+    /** O que foi mandado para cada quadro e ainda não foi visto lá. */
+    private final Map<Path, List<String>> chegaram = new HashMap<>();
+    private final Menu apagados = new Menu("Quadros apagados");
+    private MenuItem apagarQuadro;
+    private final Menu mandar = new Menu("Mandar seleção para");
     /** A prévia do Discord, se está aberta. */
     private PainelDiscord previa;
     private final Button abrirPerguntas = new Button("Perguntar");
@@ -173,47 +184,165 @@ public class Main extends Application {
             fundo.getItems().add(opcao(t.rotulo, fundos, t == tipoDoFundo(), () -> setFundo(t)));
         }
 
-        renomear = item("Renomear quadro…", "F2", this::perguntarRenomear);
+        renomear = item("Renomear quadro…", Atalhos.Acao.RENOMEAR, this::perguntarRenomear);
+        apagarQuadro = item("Apagar quadro…", this::perguntarApagar);
         menu.getItems().setAll(
                 new SeparatorMenuItem(),
-                item("Novo quadro…", "Shortcut+N", this::perguntarNovo), renomear,
+                item("Novo quadro…", Atalhos.Acao.NOVO, this::perguntarNovo), renomear, mandar, apagarQuadro, apagados,
                 new SeparatorMenuItem(),
-                item("Abrir outra pasta…", "Shortcut+O", this::escolherQuadro),
-                item("Salvar", "Shortcut+S", this::salvar),
-                item("Exportar imagem…", "Shortcut+Shift+E", this::escolherImagem),
-                item("Exportar README", "Shortcut+Shift+R", this::exportarLeiame),
+                item("Abrir outra pasta…", Atalhos.Acao.ABRIR, this::escolherQuadro),
+                item("Salvar", Atalhos.Acao.SALVAR, this::salvar),
+                item("Exportar imagem…", Atalhos.Acao.IMAGEM, this::escolherImagem),
+                item("Exportar README", Atalhos.Acao.LEIAME, this::exportarLeiame),
                 new SeparatorMenuItem(),
-                item("Perguntar à IA…", "Shortcut+K", this::abrirPerguntas),
+                item("Perguntar à IA…", Atalhos.Acao.PERGUNTAR, this::abrirPerguntas),
                 new SeparatorMenuItem(),
-                item("Enviar para o GitHub…", null, this::enviar),
-                item("Puxar do GitHub", null, this::puxar),
-                item("Compartilhar no Discord…", null, this::compartilhar),
-                new SeparatorMenuItem(), tema, fundo);
+                item("Enviar para o GitHub…", Atalhos.Acao.ENVIAR, this::enviar),
+                item("Puxar do GitHub", Atalhos.Acao.PUXAR, this::puxar),
+                item("Compartilhar no Discord…", Atalhos.Acao.DISCORD, this::compartilhar),
+                new SeparatorMenuItem(), item("Atalhos…", this::abrirAtalhos), tema, fundo);
+        aplicarAtalhos();
         menu.getStyleClass().add("botao-menu");
         menu.setFocusTraversable(false);
-        menu.setOnShowing(e -> listarQuadros()); // as pastas podem ter mudado por fora
+        menu.setOnShowing(e -> { // as pastas podem ter mudado por fora
+            listarQuadros();
+            listarApagados();
+        });
     }
 
     /** Refaz a lista de quadros no começo do menu, com o aberto marcado. */
     private void listarQuadros() {
         Path aberto = pasta.raiz();
-        var quadros = new ArrayList<>(estante.quadros());
+        var daEstante = estante.quadros();
+        var quadros = new ArrayList<>(daEstante);
         if (!quadros.contains(aberto)) quadros.addFirst(aberto); // aberto de outro lugar
         if (quadros.equals(listados) && aberto.equals(marcado)) return;
         var grupo = new ToggleGroup();
         var itens = new ArrayList<MenuItem>();
+        var destinos = new ArrayList<MenuItem>();
         for (Path q : quadros) {
-            var i = opcao(nome(q), grupo, q.equals(aberto), () -> {
-                if (!q.equals(pasta.raiz())) abrir(q);
-            });
+            var i = opcao(nome(q), grupo, q.equals(aberto), () -> irPara(q));
+            int n = daEstante.indexOf(q) + 1; // o de outro lugar fica sem número, para não mudar o dos outros
+            if (n >= 1 && n <= 9) i.setAccelerator(KeyCombination.valueOf("Shortcut+" + n));
             i.setMnemonicParsing(false); // um _ no nome não é atalho
             itens.add(i);
+            if (q.equals(aberto)) continue;
+            var m = item(nome(q), () -> mandar(q));
+            if (n >= 1 && n <= 9) m.setAccelerator(KeyCombination.valueOf("Shortcut+Shift+" + n));
+            m.setMnemonicParsing(false);
+            destinos.add(m);
         }
         menu.getItems().remove(0, listados.size());
         menu.getItems().addAll(0, itens);
+        mandar.getItems().setAll(destinos);
+        mandar.setDisable(destinos.isEmpty());
         listados = quadros;
         marcado = aberto;
         renomear.setDisable(!estante.tem(aberto)); // fora de ~/Eco a pasta pode ser de outra coisa
+        apagarQuadro.setDisable(!estante.tem(aberto));
+    }
+
+    private void listarApagados() {
+        var itens = new ArrayList<MenuItem>();
+        for (var a : estante.apagados()) {
+            var i = item(a.nome() + "  (" + a.quando() + ")", () -> restaurar(a));
+            i.setMnemonicParsing(false);
+            itens.add(i);
+        }
+        apagados.getItems().setAll(itens);
+        apagados.setDisable(itens.isEmpty());
+    }
+
+    private void perguntarApagar() {
+        if (!estante.tem(pasta.raiz())) return;
+        int cartoes = quadro.cartoes().size(), desenhos = quadro.formas().size();
+        perguntar(new Pergunta("Apagar “" + nome(pasta.raiz()) + "”?", paragrafo("O quadro tem "
+                + (cartoes == 1 ? "1 cartão" : cartoes + " cartões") + " e "
+                + (desenhos == 1 ? "1 desenho" : desenhos + " desenhos") + """
+                .
+
+                Ele vai inteiro para a lixeira, e dá para trazer de volta no menu, em “Quadros apagados”. Se ele foi \
+                enviado ao GitHub, o que está lá não muda."""), null, "", "Apagar", x -> apagarQuadro(),
+                this::fecharPergunta));
+    }
+
+    /** Manda o quadro aberto para a lixeira e abre o vizinho dele. Devolve o problema, ou null. */
+    String apagarQuadro() {
+        Path este = pasta.raiz();
+        quadro.requestFocus(); // termina um texto em edição
+        if (!quadro.salvar()) return "Não consegui salvar o quadro, então não o apaguei";
+        var quadros = estante.quadros();
+        int lugar = quadros.indexOf(este);
+        Path outro = quadros.size() < 2 || lugar < 0 ? null : quadros.get(lugar > 0 ? lugar - 1 : 1);
+        Estante.Apagado foi;
+        try {
+            foi = estante.apagar(este);
+        } catch (IOException e) {
+            return "Não consegui mandar o quadro para a lixeira";
+        }
+        try {
+            mostrar(outro != null ? outro : estante.raiz.resolve("meu-quadro"));
+        } catch (IOException | IllegalArgumentException e) {
+            try {
+                Files.move(foi.pasta(), este);
+                return "Não consegui abrir outro quadro, então não apaguei este";
+            } catch (IOException pior) {
+                return "Não consegui abrir outro quadro. Este está em " + foi.pasta();
+            }
+        }
+        chegaram.remove(este);
+        preferencias.guardar("quadro", pasta.raiz().toString());
+        aoDesfazer = () -> restaurar(foi);
+        avisar("Quadro “" + foi.nome() + "” apagado", true);
+        return null;
+    }
+
+    /** Traz um quadro da lixeira e o abre. */
+    private void restaurar(Estante.Apagado a) {
+        Path volta;
+        try {
+            volta = estante.restaurar(a);
+        } catch (IOException e) {
+            avisar("Não consegui trazer “" + a.nome() + "” da lixeira", false);
+            return;
+        }
+        abrir(volta);
+        listarQuadros(); // se não abriu, ao menos aparece no menu
+        if (pasta.raiz().equals(volta)) avisar("“" + nome(volta) + "” voltou", false);
+    }
+
+    private void irPara(Path q) {
+        if (!q.equals(pasta.raiz())) {
+            if (existe(q)) {
+                abrir(q);
+                if (q.equals(pasta.raiz())) avisar(nome(q), false); // nem toda janela mostra o título
+            }
+        }
+        // O atalho desmarca o item se ele já estava marcado, e abrir pode ter falhado.
+        for (int i = 0; i < listados.size(); i++) {
+            ((RadioMenuItem) menu.getItems().get(i)).setSelected(listados.get(i).equals(pasta.raiz()));
+        }
+    }
+
+    /** Um quadro apagado ou renomeado por fora depois que a lista foi feita: usá-lo criaria um vazio no lugar. */
+    private boolean existe(Path q) {
+        if (Files.isDirectory(q)) return true;
+        listarQuadros();
+        avisar("O quadro “" + nome(q) + "” não está mais em " + estante.raiz, false);
+        return false;
+    }
+
+    private void mandar(Path q) {
+        if (!existe(q)) return;
+        if (quadro.selecionados().isEmpty()) {
+            avisar("Selecione antes o que quer mandar para “" + nome(q) + "”", false);
+            return;
+        }
+        List<String> foram = quadro.mandar(q);
+        if (foram == null) return;
+        var todos = new ArrayList<>(chegaram.getOrDefault(q, List.of()));
+        todos.addAll(foram);
+        chegaram.put(q, todos);
     }
 
     private static String nome(Path quadro) {
@@ -304,7 +433,6 @@ public class Main extends Application {
             var icone = new SVGPath();
             icone.setContent(f.icone);
             var botao = new ToggleButton(null, icone);
-            botao.setTooltip(new Tooltip(f.nome + " (" + f.tecla.getName() + ")"));
             botao.setFocusTraversable(false);
             botao.setToggleGroup(ferramentas);
             botao.setUserData(f);
@@ -314,6 +442,7 @@ public class Main extends Application {
             });
             barra.getChildren().add(botao);
         }
+        aplicarAtalhos();
         return barra;
     }
 
@@ -321,11 +450,44 @@ public class Main extends Application {
         for (var b : ferramentas.getToggles()) if (b.getUserData() == f) b.setSelected(true);
     }
 
-    private static MenuItem item(String texto, String atalho, Runnable acao) {
+    private static MenuItem item(String texto, Runnable acao) {
         var i = new MenuItem(texto);
-        if (atalho != null) i.setAccelerator(KeyCombination.valueOf(atalho));
         i.setOnAction(e -> acao.run());
         return i;
+    }
+
+    private MenuItem item(String texto, Atalhos.Acao qual, Runnable acao) {
+        var i = item(texto, acao);
+        comAtalho.put(qual, i);
+        return i;
+    }
+
+    /** Leva as teclas de agora para o menu e as dicas das ferramentas. */
+    private void aplicarAtalhos() {
+        // Fora do menu enquanto mudam: o JavaFX esquece a ação de um item que ganha tecla depois de estar sem.
+        var itens = List.copyOf(menu.getItems());
+        menu.getItems().clear();
+        comAtalho.forEach((a, i) -> i.setAccelerator(atalhos.de(a)));
+        menu.getItems().setAll(itens);
+        for (var a : Atalhos.Acao.values()) {
+            for (var b : ferramentas.getToggles()) {
+                if (a.ferramenta == null || b.getUserData() != a.ferramenta) continue;
+                String t = atalhos.escrito(a);
+                ((ToggleButton) b).setTooltip(new Tooltip(a.nome + (t.isEmpty() ? "" : " (" + t + ")")));
+            }
+        }
+    }
+
+    private void abrirAtalhos() {
+        fecharPergunta();
+        quadro.requestFocus(); // termina um texto em edição
+        var painel = new PainelAtalhos[1];
+        painel[0] = new PainelAtalhos(atalhos, this::aplicarAtalhos, () -> {
+            raiz.getChildren().remove(painel[0]);
+            quadro.requestFocus();
+        });
+        raiz.getChildren().add(painel[0]);
+        painel[0].requestFocus();
     }
 
     private static RadioMenuItem opcao(String texto, ToggleGroup grupo, boolean marcada, Runnable acao) {
@@ -378,6 +540,12 @@ public class Main extends Application {
             mostrar(outra);
             preferencias.guardar("quadro", pasta.raiz().toString());
             quadro.requestFocus();
+            List<String> novos = chegaram.remove(pasta.raiz());
+            if (novos != null) {
+                raiz.applyCss();
+                raiz.layout(); // sem o tamanho da janela, a câmera não saberia onde é o meio
+                quadro.mostrarItens(novos, perguntas.isVisible() ? PainelPerguntas.LARGURA : 0);
+            }
         } catch (IOException | IllegalArgumentException e) {
             avisar("Não consegui abrir " + outra, false);
         }
@@ -391,6 +559,7 @@ public class Main extends Application {
             avisar(texto, true);
         });
         if (quadro != null) aviso.setVisible(false); // o "Desfazer" era do quadro anterior
+        novo.atalhos = atalhos;
         novo.carregar();
         novo.setFundo(tipoDoFundo());
         raiz.getChildren().remove(quadro);
