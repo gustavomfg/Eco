@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700">
+<defs><marker id="ponta" markerUnits="userSpaceOnUse" markerWidth="1" markerHeight="1" orient="auto" overflow="visible"><path d="M-14.3 -7.3 L0 0 L-14.3 7.3"/></marker></defs>
+<g fill="none" stroke="#1b1b1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" font-size="20">
+  <polyline points="340.00,190.00 346.00,196.64 352.00,203.09"/>
+  <rect x="660.00" y="170.00" width="250.00" height="200.00" rx="8"/>
+  <line x1="430.00" y1="300.00" x2="640.00" y2="420.00" marker-end="url(#ponta)"/>
+  <text stroke="none" fill="#1b1b1f" xml:space="preserve"><tspan x="687.00" y="238.00">antigo</tspan></text>
+</g>
+</svg>

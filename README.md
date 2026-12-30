@@ -14,6 +14,9 @@ Precisa de Java 27.
 ./mvnw javafx:run
 ```
 
+Para conferir se tudo continua funcionando: `./ensaios/rodar.sh`. Leva cerca de um minuto, não abre janela e
+não mexe nos seus quadros.
+
 ## Usar
 
 | Ação | Como |

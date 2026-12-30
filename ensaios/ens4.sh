@@ -1,0 +1,3 @@
+S=$(cd "$(dirname "$0")" && pwd); MP=$(find ~/.m2/repository/org/openjfx -name "javafx-*-27.0.1-linux.jar" | paste -sd:); M="--module-path $MP --add-modules javafx.controls,java.desktop"
+for v in 1 2 3; do rm -rf $S/m/D $S/m/cfg4; mkdir -p $S/m/D; cp $S/m/A/* $S/m/D
+XDG_CONFIG_HOME=$S/m/cfg4 timeout 40 java -Dglass.platform=Headless -Dprism.order=sw --enable-native-access=javafx.graphics $M -cp $S/cls:$HOME/.m2/repository/com/google/code/gson/gson/2.13.2/gson-2.13.2.jar -Djava.awt.headless=true eco.Ensaio4 $S/m/D $S/m > $S/4.log 2>&1; echo "vez $v: $(grep -c '^ok' $S/4.log) ok, $(grep -c FALHA $S/4.log) falhas"; done
