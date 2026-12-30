@@ -24,7 +24,7 @@ public class Ensaio extends Application {
   long md(Path d){try(var s=Files.list(d)){return s.filter(p->p.toString().endsWith(".md")).count();}catch(Exception e){return 0;}}
   Cartao ult(){return (Cartao)q.cartoes().getLast();}
   public void start(Stage s)throws Exception{st=s;pasta=Path.of(getParameters().getRaw().get(0));fotos=getParameters().getRaw().get(1);
-    q=new Quadro(new Pasta(pasta),t->ok("aviso inesperado: "+t,false),(a,b)->{});
+    q=new Quadro(new Pasta(pasta),t->ok("aviso inesperado: "+t,false),(a,b)->{});q.atalhos=new Atalhos(new Preferencias());
     // usa a janela real: Main lê os argumentos, então aqui repete a cena com o mesmo CSS
     var c=new Scene(new javafx.scene.layout.StackPane(q),1000,700);c.getStylesheets().add(Main.class.getResource("eco.css").toExternalForm());q.carregar();s.setScene(c);s.setTitle("Eco (ensaio)");s.show();System.out.println("cena "+c.getWidth()+"x"+c.getHeight());q.requestFocus();
     double[] g=new double[4];

@@ -239,3 +239,9 @@
 .discord .text-area:focused { -fx-background-color: -eco-destaque, -eco-cartao; }
 .discord .text-area .scroll-pane, .discord .text-area .viewport, .discord .text-area .content { -fx-background-color: transparent; }
 .ampliada { -fx-background-radius: 0; -fx-padding: 8; }
+
+.painel.atalhos .linha-atalho { -fx-alignment: center-left; }
+.painel.atalhos .atalho { -fx-background-color: -eco-borda, -eco-cartao; -fx-background-insets: 0, 1; -fx-background-radius: 7, 6; -fx-padding: 4 10 4 10; }
+.painel.atalhos .atalho.vazio { -fx-text-fill: -eco-suave; }
+.painel.atalhos .atalho.esperando { -fx-background-color: -eco-destaque, -eco-cartao; -fx-text-fill: -eco-destaque; }
+.painel.atalhos .miudo { -fx-text-fill: -eco-suave; -fx-font-size: 12px; }

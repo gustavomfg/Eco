@@ -88,6 +88,9 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
     private final Deque<BooleanSupplier> desfazer = new ArrayDeque<>();
     private final PauseTransition salvarLogo = new PauseTransition(Duration.millis(600));
 
+    /** As teclas das ferramentas. Um quadro fora da tela não precisa. */
+    Atalhos atalhos;
+
     /** Com o que desenhar a próxima forma. */
     Pincel pincel = Pincel.PADRAO;
 
@@ -1160,12 +1163,10 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         e.consume();
     }
 
-    /** Só chega aqui o que o texto em edição não usou; ainda assim, digitar 0 não pode mexer no quadro. */
+    /** Só chega aqui o que o texto em edição não usou; ainda assim, digitar uma letra não pode mexer no quadro. */
     private void tecla(KeyEvent e) {
         if (e.getTarget() instanceof TextInputControl) return;
-        if (e.getCode() == KeyCode.DIGIT0 || e.getCode() == KeyCode.NUMPAD0) {
-            olhar(0, 0, 1);
-        } else if (DESFAZER.match(e)) {
+        if (DESFAZER.match(e)) {
             if (fazendo == null && movendo == null && antesDoLaco == null) desfazer(desfazer.peek());
         } else if (e.getCode() == KeyCode.ESCAPE) {
             ferramenta.set(Ferramenta.SELECIONAR);
@@ -1174,8 +1175,10 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
             aoSelecionar.run();
         } else if (e.getCode() == KeyCode.DELETE || e.getCode() == KeyCode.BACK_SPACE) {
             if (!grupo.vazia() && movendo == null && antesDoLaco == null) apagarGrupo();
-        } else if (!e.isShortcutDown() && !e.isAltDown()) {
-            for (Ferramenta f : Ferramenta.values()) if (f.tecla == e.getCode()) ferramenta.set(f);
+        } else {
+            Atalhos.Acao a = atalhos.sozinha(e);
+            if (a == Atalhos.Acao.INICIO) olhar(0, 0, 1);
+            else if (a != null) ferramenta.set(a.ferramenta);
         }
     }
 }

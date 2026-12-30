@@ -52,6 +52,7 @@ não mexe nos seus quadros.
 | Enviar e puxar do GitHub | menu; veja abaixo |
 | Compartilhar no Discord | menu; veja abaixo |
 | Tema e fundo | menu |
+| Trocar os atalhos | menu, em "Atalhos…"; a tabela mostra os que vêm com o Eco |
 
 ## Perguntar à IA
 

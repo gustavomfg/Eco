@@ -29,9 +29,18 @@ final class Preferencias {
         return dados.getProperty(chave, padrao);
     }
 
-    /** Perder uma preferência não atrapalha o uso, então uma falha aqui só vai para o terminal. */
     void guardar(String chave, String valor) {
         dados.setProperty(chave, valor);
+        gravar();
+    }
+
+    /** Volta a valer o padrão. */
+    void esquecer(String chave) {
+        if (dados.remove(chave) != null) gravar();
+    }
+
+    /** Perder uma preferência não atrapalha o uso, então uma falha aqui só vai para o terminal. */
+    private void gravar() {
         try {
             Files.createDirectories(arquivo.getParent());
             try (var escritor = Files.newBufferedWriter(arquivo)) {

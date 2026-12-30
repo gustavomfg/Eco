@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +57,9 @@ public class Main extends Application {
     private static final String COFRE_DISCORD = "discord";
 
     private final Preferencias preferencias = new Preferencias();
+    private final Atalhos atalhos = new Atalhos(preferencias);
+    /** Os itens do menu que têm atalho. */
+    private final Map<Atalhos.Acao, MenuItem> comAtalho = new EnumMap<>(Atalhos.Acao.class);
     private final StackPane raiz = new StackPane();
     private final Label dica = new Label("Dois cliques para criar um cartão");
     private final Label mensagem = new Label();
@@ -178,22 +182,23 @@ public class Main extends Application {
             fundo.getItems().add(opcao(t.rotulo, fundos, t == tipoDoFundo(), () -> setFundo(t)));
         }
 
-        renomear = item("Renomear quadro…", "F2", this::perguntarRenomear);
+        renomear = item("Renomear quadro…", Atalhos.Acao.RENOMEAR, this::perguntarRenomear);
         menu.getItems().setAll(
                 new SeparatorMenuItem(),
-                item("Novo quadro…", "Shortcut+N", this::perguntarNovo), renomear, mandar,
+                item("Novo quadro…", Atalhos.Acao.NOVO, this::perguntarNovo), renomear, mandar,
                 new SeparatorMenuItem(),
-                item("Abrir outra pasta…", "Shortcut+O", this::escolherQuadro),
-                item("Salvar", "Shortcut+S", this::salvar),
-                item("Exportar imagem…", "Shortcut+Shift+E", this::escolherImagem),
-                item("Exportar README", "Shortcut+Shift+R", this::exportarLeiame),
+                item("Abrir outra pasta…", Atalhos.Acao.ABRIR, this::escolherQuadro),
+                item("Salvar", Atalhos.Acao.SALVAR, this::salvar),
+                item("Exportar imagem…", Atalhos.Acao.IMAGEM, this::escolherImagem),
+                item("Exportar README", Atalhos.Acao.LEIAME, this::exportarLeiame),
                 new SeparatorMenuItem(),
-                item("Perguntar à IA…", "Shortcut+K", this::abrirPerguntas),
+                item("Perguntar à IA…", Atalhos.Acao.PERGUNTAR, this::abrirPerguntas),
                 new SeparatorMenuItem(),
-                item("Enviar para o GitHub…", null, this::enviar),
-                item("Puxar do GitHub", null, this::puxar),
-                item("Compartilhar no Discord…", null, this::compartilhar),
-                new SeparatorMenuItem(), tema, fundo);
+                item("Enviar para o GitHub…", Atalhos.Acao.ENVIAR, this::enviar),
+                item("Puxar do GitHub", Atalhos.Acao.PUXAR, this::puxar),
+                item("Compartilhar no Discord…", Atalhos.Acao.DISCORD, this::compartilhar),
+                new SeparatorMenuItem(), item("Atalhos…", this::abrirAtalhos), tema, fundo);
+        aplicarAtalhos();
         menu.getStyleClass().add("botao-menu");
         menu.setFocusTraversable(false);
         menu.setOnShowing(e -> listarQuadros()); // as pastas podem ter mudado por fora
@@ -216,7 +221,8 @@ public class Main extends Application {
             i.setMnemonicParsing(false); // um _ no nome não é atalho
             itens.add(i);
             if (q.equals(aberto)) continue;
-            var m = item(nome(q), n >= 1 && n <= 9 ? "Shortcut+Shift+" + n : null, () -> mandar(q));
+            var m = item(nome(q), () -> mandar(q));
+            if (n >= 1 && n <= 9) m.setAccelerator(KeyCombination.valueOf("Shortcut+Shift+" + n));
             m.setMnemonicParsing(false);
             destinos.add(m);
         }
@@ -351,7 +357,6 @@ public class Main extends Application {
             var icone = new SVGPath();
             icone.setContent(f.icone);
             var botao = new ToggleButton(null, icone);
-            botao.setTooltip(new Tooltip(f.nome + " (" + f.tecla.getName() + ")"));
             botao.setFocusTraversable(false);
             botao.setToggleGroup(ferramentas);
             botao.setUserData(f);
@@ -361,6 +366,7 @@ public class Main extends Application {
             });
             barra.getChildren().add(botao);
         }
+        aplicarAtalhos();
         return barra;
     }
 
@@ -368,11 +374,44 @@ public class Main extends Application {
         for (var b : ferramentas.getToggles()) if (b.getUserData() == f) b.setSelected(true);
     }
 
-    private static MenuItem item(String texto, String atalho, Runnable acao) {
+    private static MenuItem item(String texto, Runnable acao) {
         var i = new MenuItem(texto);
-        if (atalho != null) i.setAccelerator(KeyCombination.valueOf(atalho));
         i.setOnAction(e -> acao.run());
         return i;
+    }
+
+    private MenuItem item(String texto, Atalhos.Acao qual, Runnable acao) {
+        var i = item(texto, acao);
+        comAtalho.put(qual, i);
+        return i;
+    }
+
+    /** Leva as teclas de agora para o menu e as dicas das ferramentas. */
+    private void aplicarAtalhos() {
+        // Fora do menu enquanto mudam: o JavaFX esquece a ação de um item que ganha tecla depois de estar sem.
+        var itens = List.copyOf(menu.getItems());
+        menu.getItems().clear();
+        comAtalho.forEach((a, i) -> i.setAccelerator(atalhos.de(a)));
+        menu.getItems().setAll(itens);
+        for (var a : Atalhos.Acao.values()) {
+            for (var b : ferramentas.getToggles()) {
+                if (a.ferramenta == null || b.getUserData() != a.ferramenta) continue;
+                String t = atalhos.escrito(a);
+                ((ToggleButton) b).setTooltip(new Tooltip(a.nome + (t.isEmpty() ? "" : " (" + t + ")")));
+            }
+        }
+    }
+
+    private void abrirAtalhos() {
+        fecharPergunta();
+        quadro.requestFocus(); // termina um texto em edição
+        var painel = new PainelAtalhos[1];
+        painel[0] = new PainelAtalhos(atalhos, this::aplicarAtalhos, () -> {
+            raiz.getChildren().remove(painel[0]);
+            quadro.requestFocus();
+        });
+        raiz.getChildren().add(painel[0]);
+        painel[0].requestFocus();
     }
 
     private static RadioMenuItem opcao(String texto, ToggleGroup grupo, boolean marcada, Runnable acao) {
@@ -444,6 +483,7 @@ public class Main extends Application {
             avisar(texto, true);
         });
         if (quadro != null) aviso.setVisible(false); // o "Desfazer" era do quadro anterior
+        novo.atalhos = atalhos;
         novo.carregar();
         novo.setFundo(tipoDoFundo());
         raiz.getChildren().remove(quadro);
