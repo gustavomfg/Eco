@@ -208,6 +208,7 @@
 .botao-perguntar { -fx-text-fill: -eco-texto; -fx-padding: 7 14 7 14; }
 .painel .fechar { -fx-background-color: transparent; -fx-text-fill: -eco-suave; -fx-padding: 0 6 0 6; }
 .perguntas { -fx-padding: 16; -fx-spacing: 10; }
+.perguntas .resposta { -fx-background-color: transparent; -fx-padding: 6 0 6 0; }
 .perguntas .miudo { -fx-text-fill: -eco-suave; -fx-font-size: 12.5px; }
 .perguntas .pergunta { -fx-font-weight: bold; }
 .perguntas .sem-fonte { -fx-text-fill: -eco-apagar; -fx-font-size: 12.5px; }

@@ -63,10 +63,10 @@ final class PainelPerguntas extends VBox {
         fechar.setOnAction(e -> aoFechar.run());
 
         rolagemLista.setMinHeight(70);
-        rolagemLista.setPrefHeight(210);
         rolagemLista.setMaxHeight(210);
         VBox.setVgrow(rolagemResposta, Priority.ALWAYS);
         rolagemResposta.setMinHeight(60);
+        rolagemResposta.getStyleClass().add("resposta");
 
         campo.setPromptText("Pergunte sobre o que está selecionado…");
         campo.setWrapText(true);
@@ -121,6 +121,7 @@ final class PainelPerguntas extends VBox {
                 : (novas.size() == 1 ? "Vai ser enviado 1 texto" : "Vão ser enviados " + novas.size() + " textos") + fora);
         if (novas.equals(fontes) && !lista.getChildren().isEmpty()) return;
         fontes = List.copyOf(novas);
+        rolagemLista.setPrefHeight(fontes.isEmpty() ? 70 : 210);
         lista.getChildren().clear();
         if (fontes.isEmpty()) {
             lista.getChildren().add(texto("Selecione os cartões e textos que a IA pode ler: Shift + clique em cada um, "
