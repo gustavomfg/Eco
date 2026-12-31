@@ -11,7 +11,7 @@ public class Ensaio24 extends Main{Stage st;
  PainelAtalhos pn(){return (PainelAtalhos)st.getScene().getRoot().getChildrenUnmodifiable().stream().filter(x->x instanceof PainelAtalhos).findFirst().orElse(null);}
  @SuppressWarnings("unchecked") Button b(Atalhos.Acao a){try{var f=PainelAtalhos.class.getDeclaredField("botoes");f.setAccessible(true);return ((Map<Atalhos.Acao,Button>)f.get(pn())).get(a);}catch(Exception e){throw new RuntimeException(e);}}
  String rec(){try{var f=PainelAtalhos.class.getDeclaredField("recado");f.setAccessible(true);return ((Label)f.get(pn())).getText();}catch(Exception e){throw new RuntimeException(e);}}
- MenuItem it(String n){return ((MenuButton)c("menu")).getItems().stream().filter(i->n.equals(i.getText())).findFirst().get();}
+ MenuItem it(String n){return st.getScene().getRoot().lookupAll(".lateral .menu-button").stream().flatMap(m->((MenuButton)m).getItems().stream()).filter(i->n.equals(i.getText())).findFirst().get();}
  String ac(String n){var a=it(n).getAccelerator();return a==null?"-":a.getName();}
  String dica(Ferramenta f){return ((ToggleGroup)c("ferramentas")).getToggles().stream().filter(x->x.getUserData()==f).map(x->((ToggleButton)x).getTooltip().getText()).findFirst().get();}
  String arq(){try{var p=Path.of(System.getenv("XDG_CONFIG_HOME"),"eco/eco.properties");return Files.exists(p)?Files.readString(p):"";}catch(Exception e){throw new RuntimeException(e);}}

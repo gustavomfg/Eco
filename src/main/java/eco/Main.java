@@ -24,6 +24,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -33,6 +34,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -72,7 +74,17 @@ public class Main extends Application {
     private Stage janela;
     private Pasta pasta;
     private final Estante estante = new Estante();
-    private final MenuButton menu = new MenuButton("☰");
+    /** Os menus da barra lateral. O primeiro é o dos quadros. */
+    private final MenuButton menu = menuLateral("Quadros", "M2 2 H7 V7 H2 Z M9 2 H14 V7 H9 Z M2 9 H7 V14 H2 Z M9 9 H14 V14 H9 Z");
+    private final MenuButton menuExportar = menuLateral("Exportar",
+            "M8 1.5 V10 M4.5 6.5 L8 10 L11.5 6.5 M2 11.5 V14 H14 V11.5");
+    private final MenuButton menuCompartilhar = menuLateral("GitHub e Discord",
+            "M6 8 A2 2 0 1 1 2 8 A2 2 0 1 1 6 8 Z M14 3.5 A2 2 0 1 1 10 3.5 A2 2 0 1 1 14 3.5 Z "
+            + "M14 12.5 A2 2 0 1 1 10 12.5 A2 2 0 1 1 14 12.5 Z M5.8 7.1 L10.2 4.4 M5.8 8.9 L10.2 11.6");
+    private final MenuButton menuAjustes = menuLateral("Ajustes",
+            "M2 5 H8 M12 5 H14 M12 5 A2 2 0 1 1 8 5 A2 2 0 1 1 12 5 Z "
+            + "M2 11 H4 M8 11 H14 M8 11 A2 2 0 1 1 4 11 A2 2 0 1 1 8 11 Z");
+    private final List<MenuButton> menus = List.of(menu, menuExportar, menuCompartilhar, menuAjustes);
     /** Os quadros que estão no começo do menu, e qual deles está marcado. */
     private List<Path> listados = List.of();
     private Path marcado;
@@ -89,7 +101,10 @@ public class Main extends Application {
     private final Menu mandar = new Menu("Mandar seleção para");
     /** A prévia do Discord, se está aberta. */
     private PainelDiscord previa;
-    private final Button abrirPerguntas = new Button("Perguntar");
+    private final ToggleButton abrirPerguntas = new ToggleButton(null, icone(
+            "M8 1.5 C8.6 5.4 10.6 7.4 14.5 8 C10.6 8.6 8.6 10.6 8 14.5 C7.4 10.6 5.4 8.6 1.5 8 C5.4 7.4 7.4 5.4 8 1.5 Z"));
+    /** A tecla que abre as perguntas, que não têm item de menu. */
+    private KeyCombination teclaPerguntar;
     /** Cobre a janela enquanto o git trabalha: nada pode mudar o quadro no meio. */
     private StackPane espera;
     private Runnable aoDesfazer;
@@ -114,17 +129,15 @@ public class Main extends Application {
         sumir.setOnFinished(e -> aviso.setVisible(false));
 
         montarMenu();
-        StackPane.setAlignment(menu, Pos.TOP_LEFT);
-        StackPane.setMargin(menu, new Insets(14));
 
         StackPane.setAlignment(barraPincel, Pos.TOP_CENTER);
         StackPane.setMargin(barraPincel, new Insets(62, 14, 14, 14));
 
-        abrirPerguntas.getStyleClass().addAll("botao-menu", "botao-perguntar");
         abrirPerguntas.setFocusTraversable(false);
-        abrirPerguntas.setOnAction(e -> abrirPerguntas());
-        StackPane.setAlignment(abrirPerguntas, Pos.TOP_RIGHT);
-        StackPane.setMargin(abrirPerguntas, new Insets(14));
+        abrirPerguntas.setOnAction(e -> {
+            if (perguntas.isVisible()) fecharPerguntas();
+            else abrirPerguntas();
+        });
         perguntas = new PainelPerguntas(provedor(), this::mostrarFonte, this::pedirChave,
                 this::guardarResposta, this::fecharPerguntas,
                 () -> quadro.requestFocus());
@@ -132,8 +145,9 @@ public class Main extends Application {
         StackPane.setAlignment(perguntas, Pos.TOP_RIGHT);
         StackPane.setMargin(perguntas, new Insets(14));
 
-        raiz.getChildren().addAll(dica, menu, ferramentas(), barraPincel, abrirPerguntas, perguntas, aviso);
+        raiz.getChildren().addAll(dica, lateral(), ferramentas(), barraPincel, perguntas, aviso);
         janela.setScene(new Scene(raiz, 1200, 800));
+        aplicarAtalhos();
         barraPincel.acompanhar(janela.getScene());
         // Durante a espera, nem os atalhos do menu valem.
         janela.getScene().addEventFilter(KeyEvent.ANY, e -> {
@@ -191,19 +205,15 @@ public class Main extends Application {
                 item("Novo quadro…", Atalhos.Acao.NOVO, this::perguntarNovo), renomear, mandar, apagarQuadro, apagados,
                 new SeparatorMenuItem(),
                 item("Abrir outra pasta…", Atalhos.Acao.ABRIR, this::escolherQuadro),
-                item("Salvar", Atalhos.Acao.SALVAR, this::salvar),
+                item("Salvar", Atalhos.Acao.SALVAR, this::salvar));
+        menuExportar.getItems().setAll(
                 item("Exportar imagem…", Atalhos.Acao.IMAGEM, this::escolherImagem),
-                item("Exportar README", Atalhos.Acao.LEIAME, this::exportarLeiame),
-                new SeparatorMenuItem(),
-                item("Perguntar à IA…", Atalhos.Acao.PERGUNTAR, this::abrirPerguntas),
-                new SeparatorMenuItem(),
+                item("Exportar README", Atalhos.Acao.LEIAME, this::exportarLeiame));
+        menuCompartilhar.getItems().setAll(
                 item("Enviar para o GitHub…", Atalhos.Acao.ENVIAR, this::enviar),
                 item("Puxar do GitHub", Atalhos.Acao.PUXAR, this::puxar),
-                item("Compartilhar no Discord…", Atalhos.Acao.DISCORD, this::compartilhar),
-                new SeparatorMenuItem(), item("Atalhos…", this::abrirAtalhos), tema, fundo);
-        aplicarAtalhos();
-        menu.getStyleClass().add("botao-menu");
-        menu.setFocusTraversable(false);
+                item("Compartilhar no Discord…", Atalhos.Acao.DISCORD, this::compartilhar));
+        menuAjustes.getItems().setAll(tema, fundo, new SeparatorMenuItem(), item("Atalhos…", this::abrirAtalhos));
         menu.setOnShowing(e -> { // as pastas podem ter mudado por fora
             listarQuadros();
             listarApagados();
@@ -261,7 +271,7 @@ public class Main extends Application {
                 + (desenhos == 1 ? "1 desenho" : desenhos + " desenhos") + """
                 .
 
-                Ele vai inteiro para a lixeira, e dá para trazer de volta no menu, em “Quadros apagados”. Se ele foi \
+                Ele vai inteiro para a lixeira, e dá para trazer de volta no menu dos quadros, em “Quadros apagados”. Se ele foi \
                 enviado ao GitHub, o que está lá não muda."""), null, "", "Apagar", x -> apagarQuadro(),
                 this::fecharPergunta));
     }
@@ -423,6 +433,31 @@ public class Main extends Application {
         listarQuadros();
     }
 
+    /** Os menus e a IA, em ícones, no lado esquerdo. */
+    private VBox lateral() {
+        var barra = new VBox(menu, abrirPerguntas, new Separator(), menuExportar, menuCompartilhar, new Separator(),
+                menuAjustes);
+        barra.getStyleClass().addAll("ferramentas", "lateral");
+        barra.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        StackPane.setAlignment(barra, Pos.CENTER_LEFT);
+        StackPane.setMargin(barra, new Insets(14));
+        return barra;
+    }
+
+    private static MenuButton menuLateral(String nome, String icone) {
+        var m = new MenuButton(null, icone(icone));
+        m.setPopupSide(Side.RIGHT);
+        m.setFocusTraversable(false);
+        m.setTooltip(new Tooltip(nome));
+        return m;
+    }
+
+    private static SVGPath icone(String desenho) {
+        var i = new SVGPath();
+        i.setContent(desenho);
+        return i;
+    }
+
     private HBox ferramentas() {
         var barra = new HBox();
         barra.getStyleClass().add("ferramentas");
@@ -430,9 +465,7 @@ public class Main extends Application {
         StackPane.setAlignment(barra, Pos.TOP_CENTER);
         StackPane.setMargin(barra, new Insets(14));
         for (Ferramenta f : Ferramenta.values()) {
-            var icone = new SVGPath();
-            icone.setContent(f.icone);
-            var botao = new ToggleButton(null, icone);
+            var botao = new ToggleButton(null, icone(f.icone));
             botao.setFocusTraversable(false);
             botao.setToggleGroup(ferramentas);
             botao.setUserData(f);
@@ -442,7 +475,6 @@ public class Main extends Application {
             });
             barra.getChildren().add(botao);
         }
-        aplicarAtalhos();
         return barra;
     }
 
@@ -465,17 +497,27 @@ public class Main extends Application {
     /** Leva as teclas de agora para o menu e as dicas das ferramentas. */
     private void aplicarAtalhos() {
         // Fora do menu enquanto mudam: o JavaFX esquece a ação de um item que ganha tecla depois de estar sem.
-        var itens = List.copyOf(menu.getItems());
-        menu.getItems().clear();
+        var itens = menus.stream().map(m -> List.copyOf(m.getItems())).toList();
+        for (var m : menus) m.getItems().clear();
         comAtalho.forEach((a, i) -> i.setAccelerator(atalhos.de(a)));
-        menu.getItems().setAll(itens);
+        for (int i = 0; i < menus.size(); i++) menus.get(i).getItems().setAll(itens.get(i));
+
+        var teclas = janela.getScene().getAccelerators();
+        if (teclaPerguntar != null) teclas.remove(teclaPerguntar);
+        teclaPerguntar = atalhos.de(Atalhos.Acao.PERGUNTAR);
+        if (teclaPerguntar != null) teclas.put(teclaPerguntar, this::abrirPerguntas);
+        abrirPerguntas.setTooltip(dica(Atalhos.Acao.PERGUNTAR));
         for (var a : Atalhos.Acao.values()) {
             for (var b : ferramentas.getToggles()) {
                 if (a.ferramenta == null || b.getUserData() != a.ferramenta) continue;
-                String t = atalhos.escrito(a);
-                ((ToggleButton) b).setTooltip(new Tooltip(a.nome + (t.isEmpty() ? "" : " (" + t + ")")));
+                ((ToggleButton) b).setTooltip(dica(a));
             }
         }
+    }
+
+    private Tooltip dica(Atalhos.Acao a) {
+        String t = atalhos.escrito(a);
+        return new Tooltip(a.nome + (t.isEmpty() ? "" : " (" + t + ")"));
     }
 
     private void abrirAtalhos() {
@@ -634,9 +676,9 @@ public class Main extends Application {
     }
 
     private void abrirPerguntas() {
+        abrirPerguntas.setSelected(perguntas.isVisible() || pergunta == null);
         if (pergunta != null) return;
         perguntas.setVisible(true);
-        abrirPerguntas.setVisible(false);
         perguntas.focar(); // o que estava selecionado continua
         listarSelecionados();
     }
@@ -644,7 +686,7 @@ public class Main extends Application {
     private void fecharPerguntas() {
         perguntas.cancelar();
         perguntas.setVisible(false);
-        abrirPerguntas.setVisible(true);
+        abrirPerguntas.setSelected(false);
         quadro.requestFocus();
     }
 
@@ -858,7 +900,7 @@ public class Main extends Application {
                 case SEPARADO -> {
                     listarQuadros();
                     recado("O quadro mudou aqui e no GitHub", "Este continua como está. A versão do GitHub virou o quadro “"
-                            + separada.getFileName() + "”, na lista do menu.\n\nJunte aqui o que quiser dela: "
+                            + separada.getFileName() + "”, na lista de quadros.\n\nJunte aqui o que quiser dela: "
                             + "o próximo envio leva este quadro.");
                 }
             }

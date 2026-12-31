@@ -6,7 +6,7 @@ public class Ensaio25 extends Main{Stage st;Path eco=Path.of(System.getProperty(
  Object c(String n){try{var f=Main.class.getDeclaredField(n);f.setAccessible(true);return f.get(this);}catch(Exception e){throw new RuntimeException(e);}}
  Quadro q(){return (Quadro)c("quadro");} Path raiz(){return ((Pasta)c("pasta")).raiz();} String aberto(){return raiz().getFileName().toString();}
  void t(KeyCode k,boolean ctrl){var alvo=st.getScene().getFocusOwner();for(var tp:List.of(KeyEvent.KEY_PRESSED,KeyEvent.KEY_RELEASED))javafx.event.Event.fireEvent(alvo,new KeyEvent(tp,"","",k,false,ctrl,false,false));}
- MenuButton menu(){return (MenuButton)c("menu");} MenuItem it(String n){return menu().getItems().stream().filter(i->n.equals(i.getText())).findFirst().get();}
+ MenuButton menu(){return (MenuButton)c("menu");} MenuItem it(String n){return st.getScene().getRoot().lookupAll(".lateral .menu-button").stream().flatMap(m->((MenuButton)m).getItems().stream()).filter(i->n.equals(i.getText())).findFirst().get();}
  String lista(){return menu().getItems().stream().takeWhile(m->m instanceof RadioMenuItem).map(MenuItem::getText).collect(Collectors.joining(" "));}
  List<String> apag(){menu().getOnShowing().handle(null);return ((Menu)c("apagados")).getItems().stream().map(MenuItem::getText).toList();}
  String aviso(){var a=(Parent)c("aviso");return a.isVisible()?a.getChildrenUnmodifiable().stream().filter(x->x instanceof Label).map(x->((Label)x).getText()).collect(Collectors.joining()):"";}

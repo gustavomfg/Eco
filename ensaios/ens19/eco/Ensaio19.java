@@ -42,8 +42,8 @@ public class Ensaio19 extends Main {
   void zoom(double x,double y,double dl){Event.fireEvent(quadro,new ScrollEvent(ScrollEvent.SCROLL,x,y,x,y,false,false,false,false,false,false,0,dl,0,dl,ScrollEvent.HorizontalTextScrollUnits.NONE,0,ScrollEvent.VerticalTextScrollUnits.NONE,0,0,new PickResult(quadro,x,y)));}
 
   Path eco=Path.of(System.getProperty("user.home"),"Eco");
-  MenuButton mb(){return (MenuButton)st.getScene().lookup(".botao-menu");}
-  MenuItem it(String t){return mb().getItems().stream().filter(i->t.equals(i.getText())).findFirst().orElse(null);}
+  MenuButton mb(){return (MenuButton)st.getScene().lookup(".lateral .menu-button");}
+  MenuItem it(String t){return st.getScene().getRoot().lookupAll(".lateral .menu-button").stream().flatMap(m->((MenuButton)m).getItems().stream()).filter(i->t.equals(i.getText())).findFirst().orElse(null);}
   List<String> lista(){var r=new ArrayList<String>();for(var i:mb().getItems()){if(!(i instanceof RadioMenuItem q))break;r.add((q.isSelected()?"*":"")+q.getText());}return r;}
    TextField cp(){return (TextField)st.getScene().getFocusOwner();}
   String erro(){var l=(Label)st.getScene().lookup(".erro");return l.isVisible()?l.getText():null;}

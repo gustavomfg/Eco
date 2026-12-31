@@ -40,20 +40,19 @@ não mexe nos seus quadros.
 | Texto solto | `T` e clicar; `Esc` ou clicar fora termina, dois cliques editam |
 | Mover ou apagar um desenho | na seleção: arrastar pela linha, ou clicar e `Delete` |
 | Desfazer | `Ctrl+Z` fora do texto (desenhar, mover, redimensionar, apagar) |
-| Trocar de quadro | menu `☰`: a lista de quadros fica no começo |
-| Trocar de quadro | menu, ou `Ctrl+1` a `Ctrl+9`, na ordem da lista do menu |
-| Mandar a seleção para outro quadro | menu, ou `Ctrl+Shift+1` a `Ctrl+Shift+9`; `Ctrl+Z` traz de volta |
-| Criar ou renomear um quadro | menu, ou `Ctrl+N` e `F2` |
-| Apagar um quadro | menu; vai para `~/Eco/.lixeira`, e "Quadros apagados" traz de volta |
-| Abrir outra pasta como quadro | menu `☰`, ou `Ctrl+O` |
-| Salvar já | menu, ou `Ctrl+S` (o Eco também salva sozinho) |
-| Exportar imagem (PNG) | menu, ou `Ctrl+Shift+E` |
-| Exportar como README | menu, ou `Ctrl+Shift+R`: cria `README.md` e `quadro.png` na pasta do quadro |
-| Perguntar à IA | selecionar os textos e `Ctrl+K`; veja abaixo |
-| Enviar e puxar do GitHub | menu; veja abaixo |
-| Compartilhar no Discord | menu; veja abaixo |
-| Tema e fundo | menu |
-| Trocar os atalhos | menu, em "Atalhos…"; a tabela mostra os que vêm com o Eco |
+| Trocar de quadro | "Quadros", na barra da esquerda, ou `Ctrl+1` a `Ctrl+9`, na ordem da lista do menu |
+| Mandar a seleção para outro quadro | "Quadros", ou `Ctrl+Shift+1` a `Ctrl+Shift+9`; `Ctrl+Z` traz de volta |
+| Criar ou renomear um quadro | "Quadros", ou `Ctrl+N` e `F2` |
+| Apagar um quadro | "Quadros"; vai para `~/Eco/.lixeira`, e "Quadros apagados" traz de volta |
+| Abrir outra pasta como quadro | "Quadros", ou `Ctrl+O` |
+| Salvar já | "Quadros", ou `Ctrl+S` (o Eco também salva sozinho) |
+| Exportar imagem (PNG) | "Exportar", na barra da esquerda, ou `Ctrl+Shift+E` |
+| Exportar como README | "Exportar", ou `Ctrl+Shift+R`: cria `README.md` e `quadro.png` na pasta do quadro |
+| Perguntar à IA | selecionar os textos e o ícone da estrela, ou `Ctrl+K`; veja abaixo |
+| Enviar e puxar do GitHub | "GitHub e Discord", na barra da esquerda; veja abaixo |
+| Compartilhar no Discord | "GitHub e Discord"; veja abaixo |
+| Tema e fundo | "Ajustes", na barra da esquerda |
+| Trocar os atalhos | "Ajustes", em "Atalhos…"; a tabela mostra os que vêm com o Eco |
 
 ## Perguntar à IA
 
@@ -79,7 +78,7 @@ guarda a senha: quem fala com o GitHub é o `gh`.
 
 ## Discord
 
-"Compartilhar no Discord…", no menu, mostra uma prévia da imagem e do texto que vão. Com algo selecionado, vai só a
+"Compartilhar no Discord…", na barra da esquerda, mostra uma prévia da imagem e do texto que vão. Com algo selecionado, vai só a
 seleção; sem nada, o quadro inteiro. Só o botão "Enviar" envia.
 
 - Usa um webhook: nas configurações do canal, em Integrações, crie um e copie o link. Quem tem o link pode postar no canal.
