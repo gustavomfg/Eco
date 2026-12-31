@@ -15,6 +15,9 @@
     -fx-font-size: 14px;
 }
 
+/* Um só jeito de suavizar as letras: o padrão (LCD) deixa franjas coloridas nos rótulos e engrossa os campos de texto. */
+.text, .text-area, .text-field { -fx-font-smoothing-type: gray; }
+
 .quadro { -fx-background-color: -eco-fundo; }
 .dica { -fx-text-fill: -eco-suave; -fx-font-size: 16px; }
 
