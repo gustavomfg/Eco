@@ -15,6 +15,9 @@
     -fx-font-size: 14px;
 }
 
+/* Um só jeito de suavizar as letras: o padrão (LCD) deixa franjas coloridas nos rótulos e engrossa os campos de texto. */
+.text, .text-area, .text-field { -fx-font-smoothing-type: gray; }
+
 .quadro { -fx-background-color: -eco-fundo; }
 .dica { -fx-text-fill: -eco-suave; -fx-font-size: 16px; }
 
@@ -88,17 +91,6 @@
     -fx-cursor: hand;
 }
 
-.botao-menu {
-    -fx-background-color: -eco-borda, -eco-barra;
-    -fx-background-insets: 0, 1;
-    -fx-background-radius: 8, 7;
-    -fx-padding: 0;
-    -fx-cursor: hand;
-}
-.botao-menu:hover, .botao-menu:showing { -fx-background-color: -eco-destaque, -eco-barra; }
-.botao-menu > .label { -fx-text-fill: -eco-texto; -fx-font-size: 16px; -fx-padding: 6 11 6 11; }
-.botao-menu > .arrow-button, .botao-menu > .arrow-button > .arrow { -fx-padding: 0; }
-
 .context-menu {
     -fx-background-color: -eco-borda, -eco-cartao;
     -fx-background-insets: 0, 1;
@@ -159,6 +151,28 @@
     -fx-stroke-line-join: round;
 }
 
+.lateral .menu-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-min-width: 34;
+    -fx-min-height: 32;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.lateral .menu-button:hover { -fx-background-color: -eco-barra; }
+.lateral .menu-button:showing { -fx-background-color: -eco-marcado; }
+.lateral .menu-button > .label { -fx-padding: 0; -fx-alignment: center; }
+.lateral .menu-button > .arrow-button, .lateral .menu-button > .arrow-button > .arrow { -fx-padding: 0; }
+.lateral .menu-button > .label > SVGPath {
+    -fx-fill: transparent;
+    -fx-stroke: -eco-texto;
+    -fx-stroke-width: 1.3;
+    -fx-stroke-line-join: round;
+}
+.lateral .toggle-button:selected > SVGPath { -fx-stroke: -eco-destaque; }
+.lateral .separator { -fx-padding: 3 4 3 4; }
+.lateral .separator .line { -fx-border-color: -eco-borda transparent transparent transparent; }
+
 .barra-pincel { -fx-alignment: center; }
 .barra-pincel .toggle-button { -fx-min-width: 32; -fx-min-height: 28; }
 .barra-pincel .toggle-button > Line { -fx-stroke: -eco-texto; -fx-stroke-line-cap: round; }
@@ -202,9 +216,9 @@
 .painel .lista { -fx-background-color: -eco-borda, -eco-barra; -fx-background-insets: 0, 1; -fx-background-radius: 7, 6; -fx-padding: 6 10 6 10; }
 .painel .lista > .viewport { -fx-background-color: transparent; }
 
-.botao-perguntar { -fx-text-fill: -eco-texto; -fx-padding: 7 14 7 14; }
 .painel .fechar { -fx-background-color: transparent; -fx-text-fill: -eco-suave; -fx-padding: 0 6 0 6; }
 .perguntas { -fx-padding: 16; -fx-spacing: 10; }
+.perguntas .resposta { -fx-background-color: transparent; -fx-padding: 6 0 6 0; }
 .perguntas .miudo { -fx-text-fill: -eco-suave; -fx-font-size: 12.5px; }
 .perguntas .pergunta { -fx-font-weight: bold; }
 .perguntas .sem-fonte { -fx-text-fill: -eco-apagar; -fx-font-size: 12.5px; }

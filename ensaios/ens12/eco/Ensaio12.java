@@ -42,8 +42,9 @@ public class Ensaio12 extends Main {
   void zoom(double x,double y,double dl){Event.fireEvent(quadro,new ScrollEvent(ScrollEvent.SCROLL,x,y,x,y,false,false,false,false,false,false,0,dl,0,dl,ScrollEvent.HorizontalTextScrollUnits.NONE,0,ScrollEvent.VerticalTextScrollUnits.NONE,0,0,new PickResult(quadro,x,y)));}
 
   Path eco=Path.of(System.getProperty("user.home"),"Eco");
-  MenuButton mb(){return (MenuButton)st.getScene().lookup(".botao-menu");}
-  MenuItem it(String t){return mb().getItems().stream().filter(i->t.equals(i.getText())).findFirst().orElse(null);}
+  MenuButton mb(){return (MenuButton)st.getScene().lookup(".lateral .menu-button");}
+  MenuItem it(String t){return st.getScene().getRoot().lookupAll(".lateral .menu-button").stream().flatMap(m->((MenuButton)m).getItems().stream()).filter(i->t.equals(i.getText())).findFirst().orElse(null);}
+  MenuButton aj(){return (MenuButton)List.copyOf(st.getScene().getRoot().lookupAll(".lateral .menu-button")).getLast();}
   List<String> lista(){var r=new ArrayList<String>();for(var i:mb().getItems()){if(!(i instanceof RadioMenuItem q))break;r.add((q.isSelected()?"*":"")+q.getText());}return r;}
   Node painel(){return st.getScene().lookup(".veu .painel");} TextField cp(){return (TextField)st.getScene().getFocusOwner();}
   String erro(){var l=(Label)st.getScene().lookup(".erro");return l.isVisible()?l.getText():null;}
@@ -63,9 +64,9 @@ public class Ensaio12 extends Main {
      it("Renomear quadro…").fire();cp().setText("Álgebra");tecla(KeyCode.ENTER,false);ok("não passa por cima de outro",erro()!=null&&existe("Física_2")&&existe("Álgebra/cartao-1.md"));cp().setText("Mecânica");tecla(KeyCode.ENTER,false);
      ok("renomeia a pasta",existe("Mecânica")&&!existe("Física_2")&&st.getTitle().equals("Eco — Mecânica")&&lista().contains("*Mecânica")&&!lista().contains("Física_2"));ok("o quadro continua o mesmo",quadro==q&&u()==r);ok("lembra o nome novo",pref().contains("Mec"));
      tecla(KeyCode.Z,true);ok("Ctrl+Z traz o cartão depois de renomear",quadro.cartoes().size()==1&&existe("Mecânica/cartao-1.md"));c.texto.setText("F = m·a");quadro.salvar();try{ok("e salva na pasta nova",Files.readString(eco.resolve("Mecânica/cartao-1.md")).equals("F = m·a")&&!existe("Física_2"));}catch(Exception e){ok(""+e,false);}
-     quadro.requestFocus();mb().show();});
-   for(int k=0;k<3;k++){int z=k;p.add(()->{if(!mb().isShowing())mb().show();});p.add(()->{var c=Window.getWindows().stream().filter(v->v instanceof ContextMenu).findFirst().get().getScene();for(var t:new KeyCode[]{KeyCode.UP,KeyCode.UP,KeyCode.RIGHT})Event.fireEvent(c.getFocusOwner()!=null?c.getFocusOwner():c.getRoot(),new KeyEvent(KeyEvent.KEY_PRESSED,"","",t,false,false,false,false));});
-    p.add(()->{ok("teclado chega ao Tema, vez "+z,((Menu)it("Tema")).isShowing());mb().hide();try{if(z==1)Files.createDirectory(eco.resolve("Zoologia"));if(z==2)Files.delete(eco.resolve("Zoologia"));}catch(Exception e){ok(""+e,false);}mb().show();});}
+     quadro.requestFocus();aj().show();});
+   for(int k=0;k<3;k++){int z=k;p.add(()->{if(!aj().isShowing())aj().show();});p.add(()->{var c=Window.getWindows().stream().filter(v->v instanceof ContextMenu).findFirst().get().getScene();for(var t:new KeyCode[]{KeyCode.DOWN,KeyCode.RIGHT})Event.fireEvent(c.getFocusOwner()!=null?c.getFocusOwner():c.getRoot(),new KeyEvent(KeyEvent.KEY_PRESSED,"","",t,false,false,false,false));});
+    p.add(()->{ok("teclado chega ao Tema, vez "+z,((Menu)it("Tema")).isShowing());aj().hide();try{if(z==1)Files.createDirectory(eco.resolve("Zoologia"));if(z==2)Files.delete(eco.resolve("Zoologia"));}catch(Exception e){ok(""+e,false);}(z==2?mb():aj()).show();});}
    p.add(()->{ok("menu abre com a lista",mb().isShowing());try{var w=Window.getWindows().stream().filter(v->v instanceof javafx.scene.control.ContextMenu).findFirst().get();st2=w.getScene();salva(st2.snapshot(null),"menu-quadros.png");Files.createDirectory(eco.resolve("Por fora"));}catch(Exception e){ok(""+e,false);}mb().hide();mb().show();ok("pasta criada por fora aparece",lista().contains("Por fora"));mb().hide();
      abrir(eco.resolveSibling("solta"));ok("de fora de ~/Eco: aparece marcada",lista().getFirst().equals("*solta")&&lista().size()==6);ok("e não deixa renomear",it("Renomear quadro…").isDisable());it("Biologia").fire();ok("ao sair, some da lista",!lista().contains("solta")&&!it("Renomear quadro…").isDisable());
      setEscuro(true);it("Renomear quadro…").fire();});

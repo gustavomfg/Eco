@@ -12,10 +12,10 @@ public class Ensaio2 extends Main {
      var c=(Cartao)quadro.cartoes().getFirst();c.texto.requestFocus();c.texto.appendText("!");
      Event.fireEvent(c.texto,new KeyEvent(KeyEvent.KEY_PRESSED,"","",KeyCode.S,false,true,false,false));
      try{ok("Ctrl+S dentro do texto salva",Files.readString(d.resolve("A/cartao-1.md")).endsWith("!")&&aviso().equals("Salvo"));}catch(Exception e){ok("ler "+e,false);}
-     foto(s.getScene(),"claro.png");System.out.println("@show1");((MenuButton)s.getScene().lookup(".botao-menu")).show();});
-   p.add(()->{System.out.println("@foto1");foto(popup(0),"menu-claro.png");System.out.println("@hide");((MenuButton)s.getScene().lookup(".botao-menu")).hide();
-     var mb=(MenuButton)s.getScene().lookup(".botao-menu");System.out.println("@tema");((RadioMenuItem)((Menu)mb.getItems().stream().filter(i->"Tema".equals(i.getText())).findFirst().get()).getItems().get(1)).fire();((RadioMenuItem)((Menu)mb.getItems().stream().filter(i->"Fundo".equals(i.getText())).findFirst().get()).getItems().get(2)).fire();System.out.println("@show2");mb.show();((Menu)mb.getItems().stream().filter(i->"Fundo".equals(i.getText())).findFirst().get()).show();});
-   p.add(()->{foto(popup(0),"menu-escuro.png");if(popup(1)!=null)foto(popup(1),"sub.png");((MenuButton)s.getScene().lookup(".botao-menu")).hide();foto(s.getScene(),"escuro.png");
+     foto(s.getScene(),"claro.png");System.out.println("@show1");((MenuButton)s.getScene().lookup(".lateral .menu-button")).show();});
+   p.add(()->{System.out.println("@foto1");foto(popup(0),"menu-claro.png");System.out.println("@hide");((MenuButton)s.getScene().lookup(".lateral .menu-button")).hide();
+     var mb=((MenuButton)List.copyOf(s.getScene().getRoot().lookupAll(".lateral .menu-button")).getLast());System.out.println("@tema");((RadioMenuItem)((Menu)mb.getItems().stream().filter(i->"Tema".equals(i.getText())).findFirst().get()).getItems().get(1)).fire();((RadioMenuItem)((Menu)mb.getItems().stream().filter(i->"Fundo".equals(i.getText())).findFirst().get()).getItems().get(2)).fire();System.out.println("@show2");mb.show();((Menu)mb.getItems().stream().filter(i->"Fundo".equals(i.getText())).findFirst().get()).show();});
+   p.add(()->{foto(popup(0),"menu-escuro.png");if(popup(1)!=null)foto(popup(1),"sub.png");((MenuButton)List.copyOf(s.getScene().getRoot().lookupAll(".lateral .menu-button")).getLast()).hide();foto(s.getScene(),"escuro.png");
      exportar(d.resolve("quadro.png").toFile());ok("exportou, "+aviso(),Files.exists(d.resolve("quadro.png")));
      exportar(d.resolve("nao/existe.png").toFile());ok("falha ao exportar avisa: "+aviso(),aviso().startsWith("Não consegui"));
      abrir(d.resolve("A/cartao-1.md"));ok("pasta inválida mantém o quadro: "+aviso(),quadro.cartoes().size()==2&&aviso().startsWith("Não"));

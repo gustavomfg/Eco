@@ -374,9 +374,10 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         return todos;
     }
 
+    /** Em 100%, a câmera fica num ponto inteiro: entre dois pixels, o JavaFX borra as letras. */
     private void olhar(double x, double y, double z) {
-        camera.setX(x);
-        camera.setY(y);
+        camera.setX(z == 1 ? Math.round(x) : x);
+        camera.setY(z == 1 ? Math.round(y) : y);
         zoom.setX(z);
         zoom.setY(z);
     }
@@ -1156,6 +1157,8 @@ final class Quadro extends Pane implements Forma.Ouvinte, Cola {
         for (Node n : cartoes()) if (n.isHover() && ((Cartao) n).querScroll()) return;
         double antes = zoom.getX();
         double depois = Math.clamp(antes * Math.exp(e.getDeltaY() * 0.0025), ZOOM_MIN, ZOOM_MAX);
+        // Ao passar pelos 100%, para neles: sem isso, quem dá zoom quase nunca volta ao tamanho exato, que é o mais nítido.
+        if ((antes - 1) * (depois - 1) < 0 || antes != 1 && Math.abs(depois - 1) < 0.001) depois = 1;
         var p = sceneToLocal(e.getSceneX(), e.getSceneY());
         // O ponto sob o cursor fica parado.
         olhar(p.getX() - (p.getX() - camera.getX()) * depois / antes,

@@ -144,6 +144,12 @@ final class Cartao extends VBox implements Alvo {
         e.consume();
     }
 
+    /** Sempre num ponto inteiro: entre dois pixels, o JavaFX borra as letras. */
+    @Override
+    public void relocate(double x, double y) {
+        super.relocate(Math.round(x), Math.round(y));
+    }
+
     @Override
     public Bounds caixa() {
         return new BoundingBox(getLayoutX(), getLayoutY(), largura, altura);
