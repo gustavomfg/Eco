@@ -3,8 +3,14 @@
 Um quadro infinito para estudos e projetos, com visual limpo inspirado no
 Excalidraw. Cada cartão é um arquivo `.md` comum na sua pasta.
 
-Em construção. Mais adiante: desenho, vários quadros, GitHub e IA sobre o
-conteúdo do quadro.
+Dá para desenhar, ligar cartões com setas, ter vários quadros, guardar cada um no
+GitHub e perguntar à IA sobre o que está selecionado.
+
+![Um quadro com cartões de estudo ligados por setas, desenhos e um texto solto](docs/quadro.png)
+
+Também no tema escuro:
+
+![O mesmo quadro no tema escuro](docs/quadro-escuro.png)
 
 ## Rodar
 
@@ -40,7 +46,7 @@ não mexe nos seus quadros.
 | Texto solto | `T` e clicar; `Esc` ou clicar fora termina, dois cliques editam |
 | Mover ou apagar um desenho | na seleção: arrastar pela linha, ou clicar e `Delete` |
 | Desfazer | `Ctrl+Z` fora do texto (desenhar, mover, redimensionar, apagar) |
-| Trocar de quadro | "Quadros", na barra da esquerda, ou `Ctrl+1` a `Ctrl+9`, na ordem da lista do menu |
+| Trocar de quadro | "Quadros", na barra da esquerda, ou `Ctrl+1` a `Ctrl+9`, na ordem da lista |
 | Mandar a seleção para outro quadro | "Quadros", ou `Ctrl+Shift+1` a `Ctrl+Shift+9`; `Ctrl+Z` traz de volta |
 | Criar ou renomear um quadro | "Quadros", ou `Ctrl+N` e `F2` |
 | Apagar um quadro | "Quadros"; vai para `~/Eco/.lixeira`, e "Quadros apagados" traz de volta |
@@ -60,6 +66,10 @@ O painel mostra por inteiro os textos selecionados, dos cartões e soltos: só e
 parte da resposta traz o trecho de onde saiu, conferido pelo Eco no cartão; clicar nele leva até lá. O que não tem
 trecho verdadeiro aparece como "sem fonte". "Guardar como cartão" põe a resposta no quadro, com uma seta para cada fonte.
 
+![O painel da IA ao lado do quadro, com dois cartões selecionados e o trecho de cada um na resposta](docs/perguntar.png)
+
+*A resposta da imagem é um exemplo, escrito para mostrar o painel.*
+
 - Usa o Gemini, com uma chave gratuita de [aistudio.google.com](https://aistudio.google.com/apikey). No uso gratuito,
   o Google pode usar os textos enviados, e pessoas podem ler: nada pessoal ou de trabalho.
 - A chave fica no cofre de senhas do sistema, pelo programa `secret-tool` (pacote libsecret). Sem ele, vale a variável
@@ -78,8 +88,8 @@ guarda a senha: quem fala com o GitHub é o `gh`.
 
 ## Discord
 
-"Compartilhar no Discord…", na barra da esquerda, mostra uma prévia da imagem e do texto que vão. Com algo selecionado, vai só a
-seleção; sem nada, o quadro inteiro. Só o botão "Enviar" envia.
+"Compartilhar no Discord…", em "GitHub e Discord", na barra da esquerda, mostra uma prévia da imagem e do texto que
+vão. Com algo selecionado, vai só a seleção; sem nada, o quadro inteiro. Só o botão "Enviar" envia.
 
 - Usa um webhook: nas configurações do canal, em Integrações, crie um e copie o link. Quem tem o link pode postar no canal.
 - O link e o apelido que você dá ao canal ficam no cofre de senhas do sistema, pelo programa `secret-tool`. O Eco nunca
